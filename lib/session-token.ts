@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+// Cookie names keep the old "gait" prefix on purpose: renaming them would sign everyone out.
 export const SESSION_COOKIE = "gait_session";
 export const OAUTH_COOKIE = "gait_oauth";
 export const SESSION_SECONDS = 7 * 24 * 3600;

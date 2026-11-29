@@ -3,7 +3,7 @@ import { getDb } from "./db";
 
 /**
  * Rate limits kept in the SQLite database, so they survive restarts and are shared by every process
- * that uses the same gait.db. One row per hit; old rows are deleted as we go.
+ * that uses the same ink.db. One row per hit; old rows are deleted as we go.
  */
 export function rateLimit(key: string, max: number, windowMs: number): boolean {
   const db = getDb();

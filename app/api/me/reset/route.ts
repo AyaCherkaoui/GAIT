@@ -4,7 +4,7 @@ import { testToolsOn } from "@/lib/test-tools";
 
 export const dynamic = "force-dynamic";
 
-/** Testing only (GAIT_TEST_TOOLS=1): forget the role choice so the person sees the role chooser again. */
+/** Testing only (INK_TEST_TOOLS=1): forget the role choice so the person sees the role chooser again. */
 export async function POST(req: Request) {
   return handle(req, async (user) => {
     if (!testToolsOn()) throw new HttpError(404, "Not found.");

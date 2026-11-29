@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
+// Keeps the old "gait" key on purpose so saved settings are not lost.
 const KEY = "gait-voice-first";
 
 /** Voice-first mode lives only in this browser's localStorage. */

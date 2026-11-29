@@ -15,6 +15,6 @@ export async function GET(req: Request) {
   if (!csv || !res.ok) return res;
   const { csv: body } = (await res.json()) as { csv: string };
   return new NextResponse(body, {
-    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="gait-impact.csv"' },
+    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="ink-impact.csv"' },
   });
 }

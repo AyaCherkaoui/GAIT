@@ -2,10 +2,11 @@
  * Probes sign-in, access control, headers, size limits and rate limits against a private server.
  * Usage: npm run security-check
  * It starts `next dev` on port 3101 with a throwaway database and fake AI settings (no AI calls are made),
- * then stops it. Set GAIT_DEV_ARGS (for example "--webpack") to pass extra flags to next dev.
+ * then stops it. Set INK_DEV_ARGS (for example "--webpack") to pass extra flags to next dev.
  * The real Google round trip needs a browser and cannot be tested here; the callback is tested by
  * feeding signInFromGoogle() a stand-in ID-token payload.
  */
+import { ink } from "../lib/env";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -15,18 +16,18 @@ import path from "node:path";
 
 const PORT = Number(process.env.CHECK_PORT) || 3101; // CHECK_PORT lets several checkouts run checks at once
 const BASE = `http://localhost:${PORT}`;
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gait-security-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ink-security-"));
 const SECRET = randomBytes(32).toString("base64url");
 
 Object.assign(process.env, {
-  GAIT_DB: path.join(dir, "test.db"),
+  INK_DB: path.join(dir, "test.db"),
   AUTH_SECRET: SECRET,
   APP_URL: BASE,
   ALLOWED_EMAIL_DOMAIN: "augustana.edu",
   GOOGLE_CLIENT_ID: "test-client.apps.googleusercontent.com",
   GOOGLE_CLIENT_SECRET: "test-secret",
   // Real provider calls are impossible: the AI service points at a closed port.
-  GAIT_PROVIDER: "anthropic",
+  INK_PROVIDER: "anthropic",
   ANTHROPIC_API_KEY: "test",
   ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
 });
@@ -68,8 +69,8 @@ async function main() {
   ] as const) check(`names: "${input}" gives "${want}"`, firstNameOf(input) === want, firstNameOf(input));
 
   const log = fs.openSync(path.join(dir, "server.log"), "w");
-  const server = spawn("npx", ["next", "dev", "-p", String(PORT), ...(process.env.GAIT_DEV_ARGS?.split(" ").filter(Boolean) ?? [])], {
-    stdio: ["ignore", log, log], detached: true, env: { ...process.env, GAIT_DIST_DIR: ".next-security", GAIT_TEST_TOOLS: "0" },
+  const server = spawn("npx", ["next", "dev", "-p", String(PORT), ...(ink("DEV_ARGS")?.split(" ").filter(Boolean) ?? [])], {
+    stdio: ["ignore", log, log], detached: true, env: { ...process.env, INK_DIST_DIR: ".next-security", INK_TEST_TOOLS: "0" },
   });
   const stop = () => {
     try {
@@ -550,20 +551,20 @@ async function main() {
     const { ask, askJson, hasModel } = await import("../lib/claude");
     const saved = { ...process.env };
     try {
-      process.env.GAIT_API_BASE = `http://127.0.0.1:${(fakeAi.address() as { port: number }).port}/v1`;
-      process.env.GAIT_PROVIDER = "xai";
+      process.env.INK_API_BASE = `http://127.0.0.1:${(fakeAi.address() as { port: number }).port}/v1`;
+      process.env.INK_PROVIDER = "xai";
       delete process.env.XAI_API_KEY;
       check("grok without a key says what to add", !hasModel() && (await ask({ system: "s", messages: [{ role: "user", content: "hi" }] }).catch((e: Error) => e.message)).includes("XAI_API_KEY"));
       process.env.XAI_API_KEY = "fake-key";
       const got = await askJson<{ ok: boolean }>({ system: "s", messages: [{ role: "user", content: "hi" }] });
-      check("GAIT_PROVIDER=xai works like grok (bearer key, grok model, JSON parsed)", got.ok === true && seen[0]?.auth === "Bearer fake-key" && /^grok/.test(seen[0]?.body?.model ?? ""), JSON.stringify(seen[0]));
+      check("INK_PROVIDER=xai works like grok (bearer key, grok model, JSON parsed)", got.ok === true && seen[0]?.auth === "Bearer fake-key" && /^grok/.test(seen[0]?.body?.model ?? ""), JSON.stringify(seen[0]));
       check("coaching rules are always in the system prompt", (seen[0]?.body?.messages?.[0]?.content ?? "").includes("AI in writing"));
       aiStatus = 401;
       check("a bad key is a readable error, not a crash", (await ask({ system: "s", messages: [{ role: "user", content: "hi" }] }).catch((e: Error) => e.message)).includes("rejected the key"));
       aiStatus = 429;
       check("rate limited is a readable error", (await ask({ system: "s", messages: [{ role: "user", content: "hi" }] }).catch((e: Error) => e.message)).includes("rate limited"));
     } finally {
-      for (const k of ["GAIT_API_BASE", "GAIT_PROVIDER", "XAI_API_KEY"]) {
+      for (const k of ["INK_API_BASE", "INK_PROVIDER", "XAI_API_KEY"]) {
         if (saved[k] === undefined) delete process.env[k];
         else process.env[k] = saved[k];
       }

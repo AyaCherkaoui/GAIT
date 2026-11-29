@@ -1,12 +1,23 @@
 import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
 import path from "node:path";
+import { ink } from "./env";
 import { firstNameOf } from "./names";
 
 let db: DatabaseSync | undefined;
 
+// ink.db is the default; an install that already has gait.db keeps using it (no data moved).
+function dbPath(): string {
+  const explicit = ink("DB") || ink("DB_PATH");
+  if (explicit) return explicit;
+  const fresh = path.join(process.cwd(), "ink.db");
+  const legacy = path.join(process.cwd(), "gait.db");
+  return !fs.existsSync(fresh) && fs.existsSync(legacy) ? legacy : fresh;
+}
+
 export function getDb(): DatabaseSync {
   if (db) return db;
-  db = new DatabaseSync(process.env.GAIT_DB || process.env.GAIT_DB_PATH || path.join(process.cwd(), "gait.db"));
+  db = new DatabaseSync(dbPath());
   db.exec("PRAGMA busy_timeout = 30000; PRAGMA journal_mode = WAL;");
   // A database from before sign-in has course_policies keyed by course_code alone: set it aside, copied back below.
   const oldPolicies = db.prepare("PRAGMA table_info(course_policies)").all() as { name: string }[];

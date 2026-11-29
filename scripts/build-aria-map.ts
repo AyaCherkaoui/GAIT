@@ -4,13 +4,14 @@
  * graph out once. Everything runs on this computer (Ollama); nothing leaves the college.
  * Usage: npm run build-aria-map        (run again after npm run sync-aria; it only embeds new files)
  */
+import { ink } from "../lib/env";
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from "d3-force";
 import { getDb } from "../lib/db";
 import { dot, embed, ensureVecTables, normalize } from "../lib/aria-embed";
 import type { AriaMap } from "../lib/aria-map-types";
 
 const OLLAMA = (process.env.OLLAMA_HOST || "http://localhost:11434").replace(/\/$/, "");
-const NAME_MODEL = process.env.GAIT_MAP_NAME_MODEL || "llama3.2:3b";
+const NAME_MODEL = ink("MAP_NAME_MODEL") || "llama3.2:3b";
 const TOPICS = 12;
 const LINK_K = 5;
 const BATCH = 48;
