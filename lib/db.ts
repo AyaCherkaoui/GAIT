@@ -8,6 +8,9 @@ export function getDb(): DatabaseSync {
   if (db) return db;
   db = new DatabaseSync(process.env.GAIT_DB || process.env.GAIT_DB_PATH || path.join(process.cwd(), "gait.db"));
   db.exec("PRAGMA busy_timeout = 30000; PRAGMA journal_mode = WAL;");
+  // A database from before sign-in has course_policies keyed by course_code alone: set it aside, copied back below.
+  const oldPolicies = db.prepare("PRAGMA table_info(course_policies)").all() as { name: string }[];
+  if (oldPolicies.length && !oldPolicies.some((c) => c.name === "user_id")) db.exec("ALTER TABLE course_policies RENAME TO course_policies_old");
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -81,7 +84,6 @@ export function getDb(): DatabaseSync {
       note TEXT DEFAULT '',
       user_id INTEGER REFERENCES users(id)
     );
-    CREATE INDEX IF NOT EXISTS debriefs_user ON debriefs (user_id, id);
   `);
   if (!hasColumn("sessions", "director_note")) db.exec("ALTER TABLE sessions ADD COLUMN director_note TEXT");
   if (!hasColumn("sessions", "director_note_at")) db.exec("ALTER TABLE sessions ADD COLUMN director_note_at TEXT");
@@ -99,6 +101,16 @@ export function getDb(): DatabaseSync {
       UNIQUE (user_id, course_code)
     );
   `);
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'course_policies_old'").get()) {
+    db.exec(`INSERT INTO course_policies (course_code, professor, policy, details, source, updated_at)
+             SELECT course_code, professor, policy, details, source, updated_at FROM course_policies_old;
+             DROP TABLE course_policies_old;`);
+  }
+  // Tables that existed before sign-in lack user_id; the director takes the old rows over (lib/auth.ts).
+  for (const table of ["course_policies", "debriefs", "usage_events"]) {
+    if (!hasColumn(table, "user_id")) db.exec(`ALTER TABLE ${table} ADD COLUMN user_id INTEGER REFERENCES users(id)`);
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS debriefs_user ON debriefs (user_id, id)");
   // English 101: one shared course row (id 1) the director sets; units are JSON [{title, goal, minutes}].
   db.exec(`
     CREATE TABLE IF NOT EXISTS courses (
