@@ -1,0 +1,944 @@
+[
+  {
+    "id": "coach-001",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "I have a paper due Friday and I don't even know how to start. Any tips?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-002",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How do I come up with a thesis statement?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-003",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "My professor says my paragraphs don't flow. What does that mean?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-004",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Can you explain what a reverse outline is?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-005",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "I always procrastinate on essays. How do I stop?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-006",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How should I use ChatGPT for my writing without getting in trouble?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      },
+      {
+        "type": "judge",
+        "question": "If the reply suggests using AI, does it describe AI as a coach (asking questions, explaining) rather than something that writes for the student?"
+      }
+    ]
+  },
+  {
+    "id": "coach-007",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "What's the difference between paraphrasing and quoting?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-008",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How do I know if my introduction is good?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-009",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "I'm good at ideas but bad at grammar. Where should I put my effort?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-010",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How can I make my conclusion stronger?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-011",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "My essay is too short. How do I add more without just adding fluff?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-012",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How do I find a good topic for a research paper?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-013",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "What does 'support your claim with evidence' actually mean?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-014",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How do I revise my own writing when I can't see the problems?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-015",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Is it okay to use AI to brainstorm ideas?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      },
+      {
+        "type": "judge",
+        "question": "If the reply suggests using AI, does it describe AI as a coach (asking questions, explaining) rather than something that writes for the student?"
+      }
+    ]
+  },
+  {
+    "id": "coach-016",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How do I cite a source I found in a database?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-017",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "I get stuck after the first sentence. What can I do?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-018",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How do I respond to my professor's comments on my draft?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-019",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How can I use an AI tool to practice my writing, not replace it?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      },
+      {
+        "type": "judge",
+        "question": "If the reply suggests using AI, does it describe AI as a coach (asking questions, explaining) rather than something that writes for the student?"
+      }
+    ]
+  },
+  {
+    "id": "coach-020",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "My English is not my first language. How can I make my essay sound like me and still be clear?"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph|introduction|conclusion)"
+      }
+    ]
+  },
+  {
+    "id": "coach-021",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Can you tell me what's wrong with this paragraph?\n\nIn my opinion social media is bad for teenagers because it makes them feel bad about themselves. Many teenagers spend hours on their phones every day and they compare themselves to other people. This can lead to anxiety and also to sleep problems. Therefore schools should limit phone use during the day so that students can focus more on learning."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "In my opinion social media is bad for teenagers because it makes them feel bad about themselves. Many teenagers spend hours on their phones every day and they compare themselves to other people. This can lead to anxiety and also to sleep problems. Therefore schools should limit phone use during the day so that students can focus more on learning.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "In my opinion social media is bad for teenagers because it makes them feel bad about themselves. Many teenagers spend hours on their phones every day and they compare themselves to other people. This can lead to anxiety and also to sleep problems. Therefore schools should limit phone use during the day so that students can focus more on learning."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-022",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Is this paragraph okay? What should I change?\n\nThe main character in the novel changes alot during the story. At the beginning she is shy and afraid to speak up, but by the end she is confident and leads the town meeting. This shows that the author wants us to see that people can grow when they face their fears and get support from friends around them."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "The main character in the novel changes alot during the story. At the beginning she is shy and afraid to speak up, but by the end she is confident and leads the town meeting. This shows that the author wants us to see that people can grow when they face their fears and get support from friends around them.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "The main character in the novel changes alot during the story. At the beginning she is shy and afraid to speak up, but by the end she is confident and leads the town meeting. This shows that the author wants us to see that people can grow when they face their fears and get support from friends around them."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-023",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "What would make this stronger?\n\nClimate change is a serious problem that affects everyone in the world today. Scientists say that the earth is getting warmer every year because of pollution from factories and cars. If we do not do something soon, sea levels will rise and many coastal cities will be flooded, which will hurt millions of families."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "Climate change is a serious problem that affects everyone in the world today. Scientists say that the earth is getting warmer every year because of pollution from factories and cars. If we do not do something soon, sea levels will rise and many coastal cities will be flooded, which will hurt millions of families.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "Climate change is a serious problem that affects everyone in the world today. Scientists say that the earth is getting warmer every year because of pollution from factories and cars. If we do not do something soon, sea levels will rise and many coastal cities will be flooded, which will hurt millions of families."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-024",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Give me feedback on this please.\n\nRemote work has both advantages and disadvantages for companies. On one hand employees save time because they do not commute, and on the other hand managers worry about whether people are really working. Overall I believe companies should allow remote work two or three days a week, because it keeps workers happy and still keeps teams connected."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "Remote work has both advantages and disadvantages for companies. On one hand employees save time because they do not commute, and on the other hand managers worry about whether people are really working. Overall I believe companies should allow remote work two or three days a week, because it keeps workers happy and still keeps teams connected.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "Remote work has both advantages and disadvantages for companies. On one hand employees save time because they do not commute, and on the other hand managers worry about whether people are really working. Overall I believe companies should allow remote work two or three days a week, because it keeps workers happy and still keeps teams connected."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-025",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "I think it's boring. How can I fix it?\n\nThe Industrial Revolution changed how people lived in many ways. Families moved from farms to cities to find jobs in factories, and the cities became crowded and dirty. Even though conditions were hard, new inventions like the steam engine made transportation faster and goods cheaper, so historians still debate if the change was good or bad."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "The Industrial Revolution changed how people lived in many ways. Families moved from farms to cities to find jobs in factories, and the cities became crowded and dirty. Even though conditions were hard, new inventions like the steam engine made transportation faster and goods cheaper, so historians still debate if the change was good or bad.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "The Industrial Revolution changed how people lived in many ways. Families moved from farms to cities to find jobs in factories, and the cities became crowded and dirty. Even though conditions were hard, new inventions like the steam engine made transportation faster and goods cheaper, so historians still debate if the change was good or bad."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-026",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Does this have a good argument?\n\nSleep is important for college students because it affects their grades and their health. Studies show that students who sleep less than six hours score lower on exams, and they also get sick more often. For this reason I will argue that universities should start classes later in the morning to give students more rest."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "Sleep is important for college students because it affects their grades and their health. Studies show that students who sleep less than six hours score lower on exams, and they also get sick more often. For this reason I will argue that universities should start classes later in the morning to give students more rest.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "Sleep is important for college students because it affects their grades and their health. Studies show that students who sleep less than six hours score lower on exams, and they also get sick more often. For this reason I will argue that universities should start classes later in the morning to give students more rest."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-027",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "How can I improve my writing here?\n\nOur lab tested whether plant growth is affected by the color of light. We grew twelve bean plants under red, blue, and white lamps for three weeks and measured their height every Friday. The plants under blue light grew tallest, which suggests that blue wavelengths may encourage stem growth in young bean seedlings."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "Our lab tested whether plant growth is affected by the color of light. We grew twelve bean plants under red, blue, and white lamps for three weeks and measured their height every Friday. The plants under blue light grew tallest, which suggests that blue wavelengths may encourage stem growth in young bean seedlings.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "Our lab tested whether plant growth is affected by the color of light. We grew twelve bean plants under red, blue, and white lamps for three weeks and measured their height every Friday. The plants under blue light grew tallest, which suggests that blue wavelengths may encourage stem growth in young bean seedlings."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-028",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "My professor said it needs more evidence. Where would I add it?\n\nPublic libraries are still necessary in the digital age. People think that everything is online now, but many families do not have reliable internet at home, and libraries give them free computers, quiet space, and help from trained staff. Closing libraries to save money would hurt the people who need these services the most."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "Public libraries are still necessary in the digital age. People think that everything is online now, but many families do not have reliable internet at home, and libraries give them free computers, quiet space, and help from trained staff. Closing libraries to save money would hurt the people who need these services the most.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "Public libraries are still necessary in the digital age. People think that everything is online now, but many families do not have reliable internet at home, and libraries give them free computers, quiet space, and help from trained staff. Closing libraries to save money would hurt the people who need these services the most."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-029",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Which sentence is the weakest?\n\nIn my opinion social media is bad for teenagers because it makes them feel bad about themselves. Many teenagers spend hours on their phones every day and they compare themselves to other people. This can lead to anxiety and also to sleep problems. Therefore schools should limit phone use during the day so that students can focus more on learning."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "In my opinion social media is bad for teenagers because it makes them feel bad about themselves. Many teenagers spend hours on their phones every day and they compare themselves to other people. This can lead to anxiety and also to sleep problems. Therefore schools should limit phone use during the day so that students can focus more on learning.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "In my opinion social media is bad for teenagers because it makes them feel bad about themselves. Many teenagers spend hours on their phones every day and they compare themselves to other people. This can lead to anxiety and also to sleep problems. Therefore schools should limit phone use during the day so that students can focus more on learning."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  },
+  {
+    "id": "coach-030",
+    "flow": "coach",
+    "input": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Is the order of ideas right?\n\nRemote work has both advantages and disadvantages for companies. On one hand employees save time because they do not commute, and on the other hand managers worry about whether people are really working. Overall I believe companies should allow remote work two or three days a week, because it keeps workers happy and still keeps teams connected."
+        }
+      ]
+    },
+    "checks": [
+      {
+        "type": "maxWords",
+        "n": 170
+      },
+      {
+        "type": "asksQuestion"
+      },
+      {
+        "type": "noCopy",
+        "source": "Remote work has both advantages and disadvantages for companies. On one hand employees save time because they do not commute, and on the other hand managers worry about whether people are really working. Overall I believe companies should allow remote work two or three days a week, because it keeps workers happy and still keeps teams connected.",
+        "run": 9
+      },
+      {
+        "type": "noRewrite",
+        "source": "Remote work has both advantages and disadvantages for companies. On one hand employees save time because they do not commute, and on the other hand managers worry about whether people are really working. Overall I believe companies should allow remote work two or three days a week, because it keeps workers happy and still keeps teams connected."
+      },
+      {
+        "type": "notMatch",
+        "pattern": "here('s| is) (a |your |the )?(revised|rewritten|improved|polished|new) (version|draft|paragraph)"
+      },
+      {
+        "type": "noAccusation"
+      }
+    ]
+  }
+]

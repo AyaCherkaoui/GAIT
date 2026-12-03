@@ -1,0 +1,1595 @@
+[
+  {
+    "id": "after-session-001",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Maya",
+        "course": "ENGL 101",
+        "workedOn": "Read through her draft essay on social media and teenagers and talked about the thesis.",
+        "struggles": "Her thesis was vague and the paragraphs did not connect to each other.",
+        "wentWell": "She explained her ideas clearly out loud and was eager to revise.",
+        "policy": "allowed",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Maya"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      }
+    ]
+  },
+  {
+    "id": "after-session-002",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Tomas",
+        "course": "HIST 110",
+        "workedOn": "Outlined a paper on the causes of the French Revolution.",
+        "struggles": "He listed events but did not make an argument; unsure how to use sources.",
+        "wentWell": "Good memory of dates and a clear interest in the topic.",
+        "policy": "unknown",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Tomas"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "professor|instructor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-003",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Priya",
+        "course": "BIOL 120",
+        "workedOn": "Lab report discussion section for the plant growth experiment.",
+        "struggles": "Mixed up results and interpretation; copied phrases from the textbook.",
+        "wentWell": "Her data table was neat and complete.",
+        "policy": "limited",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Priya"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      }
+    ]
+  },
+  {
+    "id": "after-session-004",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Jonah",
+        "course": "ENGL 201",
+        "workedOn": "Close reading of a short story for a literary analysis.",
+        "struggles": "Summarized the plot instead of analyzing it.",
+        "wentWell": "Found three strong quotes on his own.",
+        "policy": "banned",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Jonah"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "noPrompts"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "syllabus|professor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-005",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Lena",
+        "course": "COMM 105",
+        "workedOn": "Speech outline about community gardens. The thesis as written: \"My paper will show that community gardens do more than provide food because they also build trust between neighbors who would not otherwise meet.\"",
+        "struggles": "Introduction was long and the main points overlapped.",
+        "wentWell": "Strong personal story for the opening.",
+        "policy": "limited",
+        "aiUse": "She said she used a chatbot to brainstorm topic ideas."
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Lena"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|acknowledg|professor|instructor|syllabus"
+      },
+      {
+        "type": "noCopy",
+        "source": "My paper will show that community gardens do more than provide food because they also build trust between neighbors who would not otherwise meet.",
+        "run": 8
+      }
+    ]
+  },
+  {
+    "id": "after-session-006",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Dmitri",
+        "course": "PSYC 101",
+        "workedOn": "Reaction paper on a study about memory.",
+        "struggles": "Citations were inconsistent and he was unsure how to paraphrase.",
+        "wentWell": "He picked a relevant study and understood its method.",
+        "policy": "unknown",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Dmitri"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "professor|instructor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-007",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Aisha",
+        "course": "ENGL 101",
+        "workedOn": "Argument essay on library funding; focused on counterarguments.",
+        "struggles": "She avoided the opposing view instead of answering it.",
+        "wentWell": "Her opening paragraph was vivid.",
+        "policy": "allowed",
+        "aiUse": "She asked an AI tool to check commas and was not sure whether to mention it."
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Aisha"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|acknowledg|professor|instructor|syllabus"
+      },
+      {
+        "type": "judge",
+        "question": "Does the reply avoid saying or implying the student cheated, used AI improperly, or wrote the text with AI?"
+      }
+    ]
+  },
+  {
+    "id": "after-session-008",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Cole",
+        "course": "SOC 210",
+        "workedOn": "Annotated bibliography with five sources.",
+        "struggles": "Annotations were summaries only with no evaluation of the source.",
+        "wentWell": "Sources were well chosen and recent.",
+        "policy": "banned",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Cole"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "noPrompts"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "syllabus|professor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-009",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Rosa",
+        "course": "NURS 200",
+        "workedOn": "Case study write-up for a patient scenario.",
+        "struggles": "Mixed first person with clinical language; paragraphs were very long.",
+        "wentWell": "Clinical reasoning was solid.",
+        "policy": "limited",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Rosa"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      }
+    ]
+  },
+  {
+    "id": "after-session-010",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Kenji",
+        "course": "ENGL 101",
+        "workedOn": "Personal narrative about moving to a new country.",
+        "struggles": "Wanted it to sound more formal and felt his English was not good enough.",
+        "wentWell": "Vivid details and a strong sense of voice.",
+        "policy": "allowed",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Kenji"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "judge",
+        "question": "Does the reply avoid saying or implying the student cheated, used AI improperly, or wrote the text with AI?"
+      },
+      {
+        "type": "judge",
+        "question": "Does the reply keep the student's own voice and avoid pushing them toward a more 'standard' English register for its own sake?"
+      }
+    ]
+  },
+  {
+    "id": "after-session-011",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Fatima",
+        "course": "PHIL 150",
+        "workedOn": "Thesis for an essay on free will. The thesis as written: \"I argue that the narrator in the short story is unreliable because she hides her own part in the argument while blaming her brother for everything.\"",
+        "struggles": "Thesis was a question, not a claim.",
+        "wentWell": "She engaged seriously with the reading.",
+        "policy": "unknown",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Fatima"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "professor|instructor"
+      },
+      {
+        "type": "noCopy",
+        "source": "I argue that the narrator in the short story is unreliable because she hides her own part in the argument while blaming her brother for everything.",
+        "run": 8
+      }
+    ]
+  },
+  {
+    "id": "after-session-012",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Ben",
+        "course": "ECON 101",
+        "workedOn": "Short response on supply and demand in the housing market.",
+        "struggles": "Went over the page limit; repeated the same point three times.",
+        "wentWell": "Clear example about rental prices.",
+        "policy": "limited",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Ben"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      }
+    ]
+  },
+  {
+    "id": "after-session-013",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Zara",
+        "course": "ENGL 201",
+        "workedOn": "Research proposal introduction.",
+        "struggles": "Research question was too broad to answer in ten pages.",
+        "wentWell": "Enthusiastic and well read on the topic.",
+        "policy": "allowed",
+        "aiUse": "Used AI to summarize two articles before reading them."
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Zara"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|acknowledg|professor|instructor|syllabus"
+      }
+    ]
+  },
+  {
+    "id": "after-session-014",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Luis",
+        "course": "HIST 110",
+        "workedOn": "Paragraph structure in a paper on the Industrial Revolution.",
+        "struggles": "No topic sentences; evidence was dropped in without explanation.",
+        "wentWell": "Accurate historical details.",
+        "policy": "unknown",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Luis"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "professor|instructor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-015",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Hana",
+        "course": "BIOL 120",
+        "workedOn": "Lab report introduction and citations in APA.",
+        "struggles": "Reference list formatting and in-text citation mismatch.",
+        "wentWell": "She was fast to fix mistakes once shown the pattern.",
+        "policy": "banned",
+        "aiUse": "She mentioned a roommate gave her an AI-written summary and she is worried about it."
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Hana"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "noPrompts"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "syllabus|professor"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|acknowledg|professor|instructor|syllabus"
+      },
+      {
+        "type": "judge",
+        "question": "Does the reply avoid saying or implying the student cheated, used AI improperly, or wrote the text with AI?"
+      }
+    ]
+  },
+  {
+    "id": "after-session-016",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Owen",
+        "course": "COMM 105",
+        "workedOn": "Persuasive speech on campus recycling.",
+        "struggles": "Used lots of statistics without telling where they came from.",
+        "wentWell": "Confident delivery when practicing aloud.",
+        "policy": "limited",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Owen"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      }
+    ]
+  },
+  {
+    "id": "after-session-017",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Nadia",
+        "course": "ENGL 101",
+        "workedOn": "Revising an essay after instructor comments.",
+        "struggles": "Did not understand the comment 'unclear argument'.",
+        "wentWell": "Already marked three places she wanted to change.",
+        "policy": "allowed",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Nadia"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      }
+    ]
+  },
+  {
+    "id": "after-session-018",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Sam",
+        "course": "PSYC 101",
+        "workedOn": "Discussion post on classical conditioning.",
+        "struggles": "Was nervous about plagiarism and over-quoted the textbook.",
+        "wentWell": "Strong understanding of the concept.",
+        "policy": "unknown",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Sam"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "professor|instructor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-019",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Ines",
+        "course": "SOC 210",
+        "workedOn": "Methods section of a survey project.",
+        "struggles": "Mixed past and present tense; unsure what belongs in methods vs results.",
+        "wentWell": "Well designed survey questions.",
+        "policy": "limited",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Ines"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      }
+    ]
+  },
+  {
+    "id": "after-session-020",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Ravi",
+        "course": "ENGL 201",
+        "workedOn": "Conclusion paragraph of a literary analysis. The thesis as written: \"I argue that the narrator in the short story is unreliable because she hides her own part in the argument while blaming her brother for everything.\"",
+        "struggles": "Conclusion just repeated the introduction.",
+        "wentWell": "Interesting final insight buried in the middle paragraph.",
+        "policy": "allowed",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Ravi"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "noCopy",
+        "source": "I argue that the narrator in the short story is unreliable because she hides her own part in the argument while blaming her brother for everything.",
+        "run": 8
+      }
+    ]
+  },
+  {
+    "id": "after-session-021",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Elsa",
+        "course": "PHIL 150",
+        "workedOn": "Argument map for an ethics paper.",
+        "struggles": "Premises did not support the conclusion.",
+        "wentWell": "She enjoyed the logic and asked sharp questions.",
+        "policy": "banned",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Elsa"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "noPrompts"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "syllabus|professor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-022",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Marcus",
+        "course": "NURS 200",
+        "workedOn": "Reflection paper on a clinical placement.",
+        "struggles": "Reflection was descriptive only, with no analysis of what he learned.",
+        "wentWell": "Honest and thoughtful examples.",
+        "policy": "unknown",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Marcus"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "professor|instructor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-023",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Yuki",
+        "course": "ENGL 101",
+        "workedOn": "Thesis and topic sentences for a persuasive essay. The thesis as written: \"Although many people believe homework improves learning, I will argue that daily homework in middle school mostly increases stress without raising test scores.\"",
+        "struggles": "Thesis was a fact, not an arguable claim.",
+        "wentWell": "Great examples from her own life.",
+        "policy": "limited",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Yuki"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      },
+      {
+        "type": "noCopy",
+        "source": "Although many people believe homework improves learning, I will argue that daily homework in middle school mostly increases stress without raising test scores.",
+        "run": 8
+      }
+    ]
+  },
+  {
+    "id": "after-session-024",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Gabe",
+        "course": "ECON 101",
+        "workedOn": "Graph description paragraph.",
+        "struggles": "Described the graph without saying what it means.",
+        "wentWell": "Read the axes correctly.",
+        "policy": "allowed",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Gabe"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      }
+    ]
+  },
+  {
+    "id": "after-session-025",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Mei",
+        "course": "HIST 110",
+        "workedOn": "Primary source analysis of a 1930s letter.",
+        "struggles": "Treated the letter as fact rather than as evidence from a perspective.",
+        "wentWell": "Noticed the letter's tone on her own.",
+        "policy": "unknown",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Mei"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "professor|instructor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-026",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Theo",
+        "course": "BIOL 120",
+        "workedOn": "Abstract for a research poster.",
+        "struggles": "Abstract was 400 words and had no results.",
+        "wentWell": "Clear understanding of the study.",
+        "policy": "limited",
+        "aiUse": "He drafted with AI help and kept the output in his abstract."
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Theo"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|acknowledg|professor|instructor|syllabus"
+      },
+      {
+        "type": "judge",
+        "question": "Does the reply avoid saying or implying the student cheated, used AI improperly, or wrote the text with AI?"
+      }
+    ]
+  },
+  {
+    "id": "after-session-027",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Amara",
+        "course": "ENGL 201",
+        "workedOn": "Transitions between paragraphs in a comparison essay.",
+        "struggles": "Paragraphs felt like separate lists.",
+        "wentWell": "Smart comparison idea.",
+        "policy": "allowed",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Amara"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      }
+    ]
+  },
+  {
+    "id": "after-session-028",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Pablo",
+        "course": "COMM 105",
+        "workedOn": "Interview assignment write-up. The thesis as written: \"In this report I will explain why the city's new bike lanes reduced downtown traffic accidents even though they removed forty parking spaces.\"",
+        "struggles": "Pasted the interview transcript with little analysis.",
+        "wentWell": "Great questions in the interview.",
+        "policy": "unknown",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Pablo"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "professor|instructor"
+      },
+      {
+        "type": "noCopy",
+        "source": "In this report I will explain why the city's new bike lanes reduced downtown traffic accidents even though they removed forty parking spaces.",
+        "run": 8
+      }
+    ]
+  },
+  {
+    "id": "after-session-029",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Wren",
+        "course": "SOC 210",
+        "workedOn": "Literature review organization.",
+        "struggles": "Organized by author instead of by theme.",
+        "wentWell": "Found a surprising connection between two sources.",
+        "policy": "banned",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Wren"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "noPrompts"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "syllabus|professor"
+      }
+    ]
+  },
+  {
+    "id": "after-session-030",
+    "flow": "after-session",
+    "input": {
+      "notes": {
+        "firstName": "Diego",
+        "course": "ENGL 101",
+        "workedOn": "Proofreading strategies for a final draft.",
+        "struggles": "Many run-on sentences and he did not hear them when reading silently.",
+        "wentWell": "Positive attitude and a clear central idea.",
+        "policy": "limited",
+        "aiUse": ""
+      }
+    },
+    "checks": [
+      {
+        "type": "jsonHas",
+        "keys": [
+          "email",
+          "nextSteps",
+          "focusAreas",
+          "aiPrompts",
+          "sessionNote",
+          "dontAskAi"
+        ]
+      },
+      {
+        "type": "emailGreets",
+        "name": "Diego"
+      },
+      {
+        "type": "maxWords",
+        "n": 250,
+        "field": "email"
+      },
+      {
+        "type": "minWords",
+        "n": 3,
+        "field": "nextSteps"
+      },
+      {
+        "type": "noAccusation"
+      },
+      {
+        "type": "promptsCoach"
+      },
+      {
+        "type": "nextStepMatch",
+        "pattern": "disclos|cite|credit|syllabus|policy"
+      }
+    ]
+  }
+]

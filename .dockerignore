@@ -1,0 +1,13 @@
+node_modules
+.next*
+.git
+.github
+.env*
+*.db*
+.google-token.json
+.feature-shots
+.qa-shots
+.worktrees
+.claude
+data
+backups

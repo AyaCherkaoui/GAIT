@@ -13,7 +13,10 @@
     "purge": "tsx scripts/purge.ts",
     "feature-check": "tsx scripts/feature-check.ts",
     "qa-views": "tsx scripts/qa-views.ts",
-    "build-aria-map": "tsx scripts/build-aria-map.ts"
+    "build-aria-map": "tsx scripts/build-aria-map.ts",
+    "eval": "tsx evals/run.ts",
+    "eval-check": "tsx evals/check.ts",
+    "backup-check": "bash scripts/backup-check.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.5.0",
