@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const PORT = 3102;
+const PORT = Number(process.env.CHECK_PORT) || 3102; // CHECK_PORT lets several checkouts run checks at once
 const BASE = `http://localhost:${PORT}`;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gait-feature-"));
 const shots = path.join(process.cwd(), ".feature-shots");
@@ -23,7 +23,9 @@ const SECRET = randomBytes(32).toString("base64url");
 let picksMode: "empty" | "outOfRange" = "empty";
 let badTerms = false;
 let modelCalls = 0;
+let badOutputs = false;
 let lastUserPrompt = "";
+let lastSystemPrompt = "";
 const fake = http.createServer((req, res) => {
   let raw = "";
   req.on("data", (c) => (raw += c));
@@ -31,9 +33,24 @@ const fake = http.createServer((req, res) => {
     modelCalls++;
     const body = JSON.parse(raw || "{}") as { messages?: { role: string; content: string }[] };
     const system = body.messages?.find((m) => m.role === "system")?.content ?? "";
+    lastSystemPrompt = system;
     lastUserPrompt = body.messages?.filter((m) => m.role === "user").map((m) => m.content).join("\n") ?? "";
     let content = "COACHING-REPLY";
     if (system.includes("Turn their question into")) content = JSON.stringify({ terms: badTerms ? [1, null, { x: 1 }, "thesis"] : ["thesis"] });
+    else if (system.includes("follow-up for a student after a tutoring session")) {
+      const long = "x".repeat(5000);
+      content = JSON.stringify(badOutputs
+        ? {
+            email: "Hi", sessionNote: "Note",
+            nextSteps: ["Good step", 7, null, "  ", { a: 1 }, long],
+            focusAreas: [{ skill: "Thesis", why: "Needs focus", miniLesson: "Say it" }, { skill: "No lesson" }, "text", null, { skill: 1, why: 2, miniLesson: 3 }],
+            aiPrompts: [{ prompt: "Quiz me. Don't rewrite it for me.", whyItHelps: "Coaches" }, { prompt: 5, whyItHelps: "x" }, { whyItHelps: "no prompt" }, { prompt: "No why" }, []],
+            dontAskAi: ["Write my conclusion", 3, {}, ""],
+            voiceFlags: ["A flag", false, [], " "],
+          }
+        : { email: "Hi", sessionNote: "Note", nextSteps: ["Step"], focusAreas: [], aiPrompts: [], dontAskAi: [], voiceFlags: [] });
+    } else if (system.includes("propose the course units")) content = JSON.stringify({ units: [{ title: "Reading the prompt", goal: "Say what it asks.", minutes: 15 }] });
+    else if (system.includes("practice exercise")) content = JSON.stringify({ title: "Sample exercise", tasks: ["Say the prompt back in your own words."], tutorNote: "Listen for the task." });
     else if (system.includes("Pick up to 5")) content = JSON.stringify({ picks: picksMode === "empty" ? [] : [{ i: 99, reason: "x" }] });
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({ message: { role: "assistant", content } }));
@@ -105,6 +122,9 @@ async function main() {
     db.prepare("INSERT INTO sessions (student_name, course, notes, outputs, user_id) VALUES (?, ?, ?, ?, ?)")
       .run("Sam", "ENGL 101", JSON.stringify(notes), JSON.stringify(outputs), tutor1.id).lastInsertRowid,
   );
+  const tuteeId = Number(db.prepare("INSERT INTO tutees (user_id, first_name) VALUES (?, 'Sam')").run(tutor1.id).lastInsertRowid);
+  db.prepare("UPDATE sessions SET tutee_id = ? WHERE id = ?").run(tuteeId, sid);
+  db.prepare("INSERT INTO courses (id, syllabus_text, units) VALUES (1, 'Syllabus', ?)").run(JSON.stringify([{ title: "Reading the prompt", goal: "Say what it asks.", minutes: 15 }]));
   const doc = db.prepare("INSERT INTO aria_docs (drive_id, name, mime, url, modified, text) VALUES (?, ?, ?, ?, ?, ?)");
   for (const [i, name] of ["Thesis basics", "Thesis templates", "Thesis reports"].entries()) {
     doc.run(`d${i}`, name, "text/plain", `https://example.test/${i}`, "2026-01-01", `A handout about the thesis, part ${i}.`);
@@ -112,7 +132,7 @@ async function main() {
 
   const log = fs.openSync(path.join(dir, "server.log"), "w");
   const server = spawn("npx", ["next", "dev", "-p", String(PORT), ...(process.env.GAIT_DEV_ARGS?.split(" ").filter(Boolean) ?? [])], {
-    stdio: ["ignore", log, log], detached: true, env: { ...process.env, GAIT_DIST_DIR: ".next-feature" },
+    stdio: ["ignore", log, log], detached: true, env: { ...process.env, GAIT_DIST_DIR: ".next-feature", GAIT_TEST_TOOLS: "0", NEWS_FIXTURE: "1" },
   });
   const stop = () => {
     try {
@@ -133,11 +153,24 @@ async function main() {
     check("help: blank question is 400", r.status === 400 && (await r.text()).includes("Type what you would like help with."), String(r.status));
     check("help: another tutor gets 404", (await post(`/api/session/${sid}/help`, { question: "hi" }, t2)).status === 404);
     check("help: signed out is 401", (await post(`/api/session/${sid}/help`, { question: "hi" })).status === 401);
-    r = await post(`/api/session/${sid}/director-note`, {}, t1);
-    check("director-note: owner gets 200 with a note", r.status === 200 && typeof ((await r.json().catch(() => ({}))) as { note?: string }).note === "string", String(r.status));
-    check("director-note: another tutor's session is 404", (await post(`/api/session/${sid}/director-note`, {}, t2)).status === 404);
-    check("director-note: signed out is 401", (await post(`/api/session/${sid}/director-note`, {})).status === 401);
     check("help: 2001 characters is 400", (await post(`/api/session/${sid}/help`, { question: "a".repeat(2001) }, t1)).status === 400);
+
+    // Session outputs: malformed items from the model are dropped, long text is cut
+    badOutputs = true;
+    r = await post("/api/session", { studentName: "Lee, Pat", course: "ENGL 101", notes: { workedOn: "Thesis work", struggles: "", wentWell: "", aiPolicy: "allowed" } }, t1);
+    const so = (await r.json().catch(() => ({}))) as { outputs?: { nextSteps: string[]; focusAreas: { skill: string }[]; aiPrompts: { prompt: string; whyItHelps: string }[]; dontAskAi: string[]; voiceFlags: string[] } };
+    badOutputs = false;
+    const oo = so.outputs;
+    check("session: malformed items are dropped from every list", r.status === 200 && !!oo
+      && oo.nextSteps.length === 2 && oo.nextSteps[0] === "Good step" && oo.focusAreas.length === 1 && oo.focusAreas[0].skill === "Thesis"
+      && oo.aiPrompts.length === 1 && oo.aiPrompts[0].whyItHelps === "Coaches" && oo.dontAskAi.join() === "Write my conclusion" && oo.voiceFlags.join() === "A flag", `${r.status} ${JSON.stringify(so)}`);
+    check("session: long items are cut", !!oo && oo.nextSteps[1].length <= 500, String(oo?.nextSteps[1]?.length));
+
+    // Coach route
+    r = await post("/api/coach", { messages: [{ role: "user", content: "Where do I start?" }] }, t1);
+    const cj = (await r.json().catch(() => ({}))) as { answer?: string };
+    check("coach: answers with the model's reply", r.status === 200 && cj.answer === "COACHING-REPLY", `${r.status} ${JSON.stringify(cj)}`);
+    check("coach: the system prompt tells the model not to write the student's text", /never write/i.test(lastSystemPrompt));
 
     // Search fallback (second tutor, so the help checks do not share its rate limit)
     const expected = keywordSearch(["thesis"]).slice(0, 5).map((h) => h.driveId);
@@ -160,6 +193,15 @@ async function main() {
     const empty = (await r.json()) as { indexEmpty?: boolean };
     check("search: an empty index gives indexEmpty and no model call", r.status === 200 && empty.indexEmpty === true && modelCalls === before, `${r.status} ${JSON.stringify(empty)} calls ${before}->${modelCalls}`);
 
+    // English 101
+    r = await post("/api/courses/propose", { syllabus: "Week 1: read the prompt." }, directorC);
+    const proposed = (await r.json()) as { units?: { title: string }[] };
+    check("courses: propose returns validated units", r.status === 200 && proposed.units?.[0]?.title === "Reading the prompt", `${r.status} ${JSON.stringify(proposed)}`);
+    r = await post("/api/courses/exercise", { unit: 0 }, t1);
+    const ex = (await r.json()) as { tasks?: string[] };
+    check("courses: an exercise is questions and tasks", r.status === 200 && Array.isArray(ex.tasks) && ex.tasks.length > 0 && lastSystemPrompt.includes("Never write model answers"), `${r.status} ${JSON.stringify(ex)}`);
+    check("courses: exercise for a missing unit is 400", (await post("/api/courses/exercise", { unit: 9 }, t1)).status === 400);
+
     // Layout
     const launchOpts = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" as const };
     let browser;
@@ -178,13 +220,17 @@ async function main() {
       { path: "/search", cookie: directorC },
       { path: "/practice", cookie: directorC },
       { path: "/reading", cookie: directorC },
-      { path: "/ai-talk", cookie: directorC },
-      { path: "/policies", cookie: directorC },
-      { path: "/debrief", cookie: directorC },
-      { path: "/voice", cookie: directorC },
-      { path: "/impact", cookie: directorC },
+      { path: "/news", cookie: directorC },
       { path: "/taskforce", cookie: directorC },
       { path: "/admin/tutors", cookie: directorC },
+      { path: "/coach", cookie: t1 },
+      { path: "/impact", cookie: directorC },
+      { path: "/admin/sessions", cookie: directorC },
+      { path: "/admin/courses", cookie: directorC },
+      { path: "/session/live", cookie: t1 },
+      { path: "/tutees", cookie: t1 },
+      { path: `/tutees/${tuteeId}`, cookie: t1 },
+      { path: `/admin/sessions/${sid}`, cookie: directorC },
       { path: "/login?error=not_allowed" },
     ];
     for (const [w, h] of [[390, 844], [1280, 800]]) {

@@ -11,15 +11,7 @@ export type SessionOutputs = {
 };
 export type AiPolicy = "allowed" | "limited" | "banned" | "unknown";
 export const AI_POLICIES: AiPolicy[] = ["allowed", "limited", "banned", "unknown"];
-export type CoursePolicy = {
-  course_code: string;
-  professor: string;
-  policy: AiPolicy;
-  details: string;
-  source: string;
-  updated_at: string;
-};
-/** aiPolicy, aiUse and privateConcern are missing on rows saved before the AI-era fields. */
+/** aiPolicy, aiUse, courseCode and privateConcern are missing on rows saved before the AI-era fields. */
 export type SessionNotes = {
   workedOn: string;
   struggles: string;
@@ -28,15 +20,20 @@ export type SessionNotes = {
   aiPolicy?: AiPolicy;
   aiUse?: string;
   privateConcern?: string;
+  /** Set by the live session starter; missing on older rows. */
+  type?: string;
+  focus?: string[];
+  minutes?: number;
+  tutee_id?: number;
 };
 export type Reflection = { learned: string; wantToImprove: string; wentWell: string; goalNextTime: string; updatedAt: string };
-export type SessionSummary = { id: number; created_at: string; student_name: string; course: string; reflection: Reflection | null };
+export type SessionSummary = { id: number; created_at: string; student_name: string; course: string; reflection: Reflection | null; focus?: string };
 export type SessionRecord = SessionSummary & { notes: SessionNotes; outputs: SessionOutputs };
 
-export type Hit = { driveId: string; name: string; url: string; snippet: string; reason?: string };
+export type Hit = { driveId: string; name: string; url: string; snippet: string; reason?: string; taskForce?: string | null };
 
-export type TaskPlan = { steps: string[]; outline: string; questionsToClarify: string[] };
-export type TaskRecord = { id: number; created_at: string; title: string; description: string; plan: TaskPlan; related: Hit[] };
+export type TaskPlan = { steps: string[]; outline: string; questionsToClarify: string[]; done?: number[] };
+export type TaskRecord = { id: number; created_at: string; title: string; description: string; plan: TaskPlan; related: Hit[]; task_force?: string | null };
 
 export type Turn = { role: "student" | "tutor"; text: string };
 export type Feedback = { worked: string[]; missed: string[]; tryNext: string[] };
@@ -44,3 +41,6 @@ export type QuizQuestion = { q: string; choices: string[]; answer: number; why: 
 export type QuizResult = { id: number; created_at: string; score: number; total: number; topic: string };
 export type FeedItem = { title: string; url: string; source: string; date?: string };
 export type Book = { title: string; author: string; why: string; url?: string };
+
+export type Tutee = { id: number; first_name: string; sessions: number; last_at: string | null };
+export type TimelineEntry = { id: number; created_at: string; course: string; type?: string; focus?: string[]; minutes?: number; reflection: Reflection | null };

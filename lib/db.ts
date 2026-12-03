@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
+import { firstNameOf } from "./names";
 
 let db: DatabaseSync | undefined;
 
@@ -7,7 +8,7 @@ export function getDb(): DatabaseSync {
   if (db) return db;
   db = new DatabaseSync(process.env.GAIT_DB || process.env.GAIT_DB_PATH || path.join(process.cwd(), "gait.db"));
   db.exec("PRAGMA busy_timeout = 30000; PRAGMA journal_mode = WAL;");
-  // course_policies is per tutor. A copy made before sign-in (course_code as the only key) is moved over below.
+  // A database from before sign-in has course_policies keyed by course_code alone: set it aside, copied back below.
   const oldPolicies = db.prepare("PRAGMA table_info(course_policies)").all() as { name: string }[];
   if (oldPolicies.length && !oldPolicies.some((c) => c.name === "user_id")) db.exec("ALTER TABLE course_policies RENAME TO course_policies_old");
   db.exec(`
@@ -35,28 +36,6 @@ export function getDb(): DatabaseSync {
       created_at TEXT DEFAULT (datetime('now')),
       title TEXT, description TEXT, plan TEXT, related TEXT
     );
-    CREATE TABLE IF NOT EXISTS course_policies (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER REFERENCES users(id),
-      course_code TEXT NOT NULL,
-      professor TEXT DEFAULT '',
-      policy TEXT NOT NULL DEFAULT 'unknown',
-      details TEXT DEFAULT '',
-      source TEXT DEFAULT '',
-      updated_at TEXT DEFAULT (datetime('now')),
-      UNIQUE (user_id, course_code)
-    );
-    CREATE TABLE IF NOT EXISTS debriefs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      created_at TEXT DEFAULT (datetime('now')),
-      drain INTEGER NOT NULL,
-      note TEXT DEFAULT ''
-    );
-    CREATE TABLE IF NOT EXISTS usage_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      kind TEXT NOT NULL,
-      at TEXT DEFAULT (datetime('now'))
-    );
     CREATE VIRTUAL TABLE IF NOT EXISTS aria_docs USING fts5(
       drive_id UNINDEXED, name, mime UNINDEXED, url UNINDEXED, modified UNINDEXED, text,
       tokenize = 'porter unicode61'
@@ -71,13 +50,115 @@ export function getDb(): DatabaseSync {
     (db!.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === column);
   if (!hasColumn("sessions", "reflection")) db.exec("ALTER TABLE sessions ADD COLUMN reflection TEXT");
   // Each tutor sees only their own rows. Rows from before sign-in existed keep user_id NULL until the director signs in and takes them over (lib/auth.ts).
+  for (const table of ["sessions", "tasks", "quiz_results"]) {
+    if (!hasColumn(table, "user_id")) db.exec(`ALTER TABLE ${table} ADD COLUMN user_id INTEGER REFERENCES users(id)`);
+  }
+  // Role chooser: people who existed before it count as onboarded. requested_role is only a request; access comes from allowed_users.
+  if (!hasColumn("users", "onboarded")) {
+    db.exec("ALTER TABLE users ADD COLUMN onboarded INTEGER NOT NULL DEFAULT 0");
+    db.exec("UPDATE users SET onboarded = 1");
+  }
+  if (!hasColumn("users", "requested_role")) db.exec("ALTER TABLE users ADD COLUMN requested_role TEXT CHECK (requested_role IN ('tutor', 'director'))");
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS rate_hits (key TEXT NOT NULL, at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS rate_hits_key_at ON rate_hits (key, at);
+    CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id, id);
+    CREATE INDEX IF NOT EXISTS tasks_user ON tasks (user_id, id);
+    CREATE INDEX IF NOT EXISTS quiz_results_user ON quiz_results (user_id, id);
+  `);
+  // Counts of feature use: kind, time and who. No names, no text.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS usage_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      at TEXT DEFAULT (datetime('now')),
+      user_id INTEGER REFERENCES users(id)
+    );
+  `);
+  // Debrief: a private shift check-in, read only by its owner. Director note: what the director wrote on a session, shown to its tutor.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS debriefs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT DEFAULT (datetime('now')),
+      drain INTEGER NOT NULL,
+      note TEXT DEFAULT '',
+      user_id INTEGER REFERENCES users(id)
+    );
+  `);
+  if (!hasColumn("sessions", "director_note")) db.exec("ALTER TABLE sessions ADD COLUMN director_note TEXT");
+  if (!hasColumn("sessions", "director_note_at")) db.exec("ALTER TABLE sessions ADD COLUMN director_note_at TEXT");
+  // Course AI policies: each tutor keeps their own.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS course_policies (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER REFERENCES users(id),
+      course_code TEXT NOT NULL,
+      professor TEXT DEFAULT '',
+      policy TEXT NOT NULL DEFAULT 'unknown',
+      details TEXT DEFAULT '',
+      source TEXT DEFAULT '',
+      updated_at TEXT DEFAULT (datetime('now')),
+      UNIQUE (user_id, course_code)
+    );
+  `);
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'course_policies_old'").get()) {
     db.exec(`INSERT INTO course_policies (course_code, professor, policy, details, source, updated_at)
              SELECT course_code, professor, policy, details, source, updated_at FROM course_policies_old;
              DROP TABLE course_policies_old;`);
   }
-  for (const table of ["sessions", "tasks", "quiz_results", "course_policies", "debriefs", "usage_events"]) {
+  // Tables that existed before sign-in lack user_id; the director takes the old rows over (lib/auth.ts).
+  for (const table of ["course_policies", "debriefs", "usage_events"]) {
     if (!hasColumn(table, "user_id")) db.exec(`ALTER TABLE ${table} ADD COLUMN user_id INTEGER REFERENCES users(id)`);
   }
+  db.exec("CREATE INDEX IF NOT EXISTS debriefs_user ON debriefs (user_id, id)");
+  // English 101: one shared course row (id 1) the director sets; units are JSON [{title, goal, minutes}].
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS courses (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      syllabus_text TEXT NOT NULL DEFAULT '',
+      units TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+  // Tutees: one row per student first name per tutor (first names only). Sessions point at them through tutee_id.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS tutees (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      first_name TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS tutees_user_name ON tutees (user_id, lower(first_name));
+  `);
+  if (!hasColumn("sessions", "tutee_id")) db.exec("ALTER TABLE sessions ADD COLUMN tutee_id INTEGER REFERENCES tutees(id)");
+  db.exec("CREATE INDEX IF NOT EXISTS sessions_tutee ON sessions (tutee_id)");
+  // One-time backfill from student_name (same name split as the session route, lib/names.ts). Rows with no owner are skipped.
+  {
+    const rows = db.prepare("SELECT id, user_id, student_name FROM sessions WHERE tutee_id IS NULL AND user_id IS NOT NULL AND trim(student_name) != ''").all() as { id: number; user_id: number; student_name: string }[];
+    const add = db.prepare("INSERT OR IGNORE INTO tutees (user_id, first_name) VALUES (?, ?)");
+    const find = db.prepare("SELECT id FROM tutees WHERE user_id = ? AND lower(first_name) = lower(?)");
+    const link = db.prepare("UPDATE sessions SET tutee_id = ? WHERE id = ?");
+    for (const r of rows) {
+      const first = firstNameOf(r.student_name);
+      if (!first) continue;
+      add.run(r.user_id, first);
+      link.run((find.get(r.user_id, first) as { id: number }).id, r.id);
+    }
+  }
+  // Task forces: one membership per person; ARIA file tags (source: folder, ai or director); the task force a task belongs to.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS task_force_members (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id),
+      task_force_key TEXT NOT NULL,
+      joined_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS aria_doc_tags (
+      drive_id TEXT PRIMARY KEY,
+      task_force_key TEXT,
+      source TEXT NOT NULL
+    );
+  `);
+  if (!hasColumn("tasks", "task_force")) db.exec("ALTER TABLE tasks ADD COLUMN task_force TEXT");
+  if (!hasColumn("users", "session_version")) db.exec("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0");
   return db;
 }

@@ -1,8 +1,11 @@
 import { handle, readJson, str } from "@/lib/api";
 import { askJson, UserFacingError } from "@/lib/claude";
 import { getDb } from "@/lib/db";
-import { getPolicy } from "@/lib/policies";
 import { listSessions } from "@/lib/sessions";
+import { getPolicy } from "@/lib/policies";
+import { isFocus, isSessionType } from "@/lib/session-types";
+import { firstNameOf } from "@/lib/names";
+import { findOrCreateTutee, getTutee } from "@/lib/tutees";
 import { logUsage } from "@/lib/usage";
 import { AI_POLICIES, type AiPolicy, type SessionNotes, type SessionOutputs } from "@/lib/types";
 
@@ -29,15 +32,37 @@ The course AI policy is given in the notes. Never say or imply that the student 
 
 const VOICE_RULES = `\n\nVoice-first mode is ON. Keep suggestions in the writer's own phrasing and dialect; do not steer toward a "standard" register for its own sake. Fill voiceFlags with any feedback here that mainly standardizes English rather than clarifying meaning (else []).`;
 
-/** What the student-facing parts get to see about policy; the private concern is never passed on. */
+const MAX_ITEMS = 8;
+/** A non-empty string cut to max characters, or null. */
+function text(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+}
+function strList(v: unknown, max: number): string[] {
+  return (Array.isArray(v) ? v : []).map((x) => text(x, max)).filter((x): x is string => x !== null).slice(0, MAX_ITEMS);
+}
+/** Keeps only the items that have the expected shape; bad ones are dropped, long text is cut. */
+function items<T>(v: unknown, keep: (x: Record<string, unknown>) => T | null): T[] {
+  return (Array.isArray(v) ? v : [])
+    .map((x) => (x && typeof x === "object" && !Array.isArray(x) ? keep(x as Record<string, unknown>) : null))
+    .filter((x): x is T => x !== null)
+    .slice(0, MAX_ITEMS);
+}
+
+/** Makes the output safe to show the student: every item has the right shape, and the policy rules hold even if the model slips. */
 function sanitizeOutputs(o: SessionOutputs, policy: AiPolicy): SessionOutputs {
   const out: SessionOutputs = {
     ...o,
-    nextSteps: Array.isArray(o.nextSteps) ? o.nextSteps : [],
-    focusAreas: Array.isArray(o.focusAreas) ? o.focusAreas : [],
-    aiPrompts: Array.isArray(o.aiPrompts) ? o.aiPrompts : [],
-    dontAskAi: Array.isArray(o.dontAskAi) ? o.dontAskAi : [],
-    voiceFlags: Array.isArray(o.voiceFlags) ? o.voiceFlags.filter((x) => typeof x === "string" && x.trim()) : [],
+    nextSteps: strList(o.nextSteps, 500),
+    focusAreas: items(o.focusAreas, (x) => {
+      const skill = text(x.skill, 120), why = text(x.why, 600), miniLesson = text(x.miniLesson, 1500);
+      return skill && why && miniLesson ? { skill, why, miniLesson } : null;
+    }),
+    aiPrompts: items(o.aiPrompts, (x) => {
+      const prompt = text(x.prompt, 1500);
+      return prompt && typeof x.whyItHelps === "string" ? { prompt, whyItHelps: x.whyItHelps.trim().slice(0, 400) } : null;
+    }),
+    dontAskAi: strList(o.dontAskAi, 500),
+    voiceFlags: strList(o.voiceFlags, 500),
     email: typeof o.email === "string" ? o.email : "",
     sessionNote: typeof o.sessionNote === "string" ? o.sessionNote : "",
   };
@@ -66,24 +91,39 @@ export async function POST(req: Request) {
     if (courseCode) notes.courseCode = courseCode;
     const aiUse = str(raw.aiUse, 2000);
     if (aiUse) notes.aiUse = aiUse;
+    // Type, focus and minutes come from the live session starter; anything unexpected is dropped.
+    if (isSessionType(raw.type)) notes.type = raw.type;
+    if (Array.isArray(raw.focus)) {
+      const focus = raw.focus.filter(isFocus);
+      if (focus.length) notes.focus = focus;
+    }
+    if (typeof raw.minutes === "number" && Number.isInteger(raw.minutes) && raw.minutes >= 1 && raw.minutes <= 600) notes.minutes = raw.minutes;
+    // The private concern is saved for the tutor only; it is deliberately left out of the prompt and every student-facing output.
     const privateConcern = str(raw.privateConcern, 4000);
     if (privateConcern) notes.privateConcern = privateConcern;
+    // The tutor's choice wins; "unknown" means no choice was made, so the policy saved for the course code (if any) is used.
+    const chosen: AiPolicy = AI_POLICIES.includes(raw.aiPolicy as AiPolicy) ? (raw.aiPolicy as AiPolicy) : "unknown";
+    const saved = notes.courseCode ? getPolicy(notes.courseCode, user.id) : null;
+    const policy: AiPolicy = chosen !== "unknown" ? chosen : (saved?.policy ?? "unknown");
+    notes.aiPolicy = policy;
     body.studentName = str(body.studentName, 200);
     // Only the first name goes to the model; "Last, First" and "First Last" both work.
     const fullName = body.studentName as string;
-    const firstName = (fullName.includes(",") ? fullName.split(",")[1] : fullName).trim().split(/\s+/)[0] || "(not given)";
+    const firstName = firstNameOf(fullName) || "(not given)";
     body.course = str(body.course, 300);
-    // The tutor's choice wins; otherwise use the saved policy for the course code.
-    const saved = notes.courseCode ? getPolicy(notes.courseCode, user.id) : null;
-    const chosen = AI_POLICIES.includes(raw.aiPolicy as AiPolicy) ? (raw.aiPolicy as AiPolicy) : "unknown";
-    // "unknown" means the tutor made no choice, so a saved policy for the course wins (the lookup may not have finished yet).
-    const policy: AiPolicy = chosen !== "unknown" ? chosen : (saved?.policy ?? "unknown");
-    notes.aiPolicy = policy;
+    // The tutee: a picked one must be the tutor's own (404 otherwise); otherwise the first name finds or makes one.
+    let tuteeId: number | null = null;
+    if (body.tuteeId !== undefined && body.tuteeId !== null && body.tuteeId !== "") {
+      const t = getTutee(Number(body.tuteeId), user.id);
+      tuteeId = t.id;
+      if (!fullName.trim()) body.studentName = t.first_name;
+    } else if (firstNameOf(fullName)) {
+      tuteeId = findOrCreateTutee(user.id, firstNameOf(fullName));
+    }
+    if (tuteeId) notes.tutee_id = tuteeId;
     if (!notes.workedOn.trim() && !notes.struggles.trim()) {
       throw new UserFacingError("Add at least what you worked on or what the student struggled with.");
     }
-    const policyText = `${policy}${saved && saved.policy === policy && saved.details ? ` (${saved.details})` : ""}`;
-    // privateConcern is deliberately left out of the prompt.
     const generated = await askJson<SessionOutputs>({
       system: SYSTEM + (body.voice === true ? VOICE_RULES : ""),
       messages: [
@@ -94,15 +134,15 @@ Course / assignment: ${body.course || "(not given)"}
 What we worked on: ${notes.workedOn}
 What they struggled with: ${notes.struggles}
 What went well: ${notes.wentWell}
-Course AI policy: ${policyText}
+Course AI policy: ${policy}
 AI use the student disclosed or the tutor noticed: ${notes.aiUse?.trim() || "(none noted)"}`,
         },
       ],
     });
     const outputs = sanitizeOutputs(generated, policy);
     const info = getDb()
-      .prepare("INSERT INTO sessions (student_name, course, notes, outputs, user_id) VALUES (?, ?, ?, ?, ?)")
-      .run(body.studentName as string, body.course as string, JSON.stringify(notes), JSON.stringify(outputs), user.id);
+      .prepare("INSERT INTO sessions (student_name, course, notes, outputs, user_id, tutee_id) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(body.studentName as string, body.course as string, JSON.stringify(notes), JSON.stringify(outputs), user.id, tuteeId);
     logUsage("session", user.id);
     return { id: Number(info.lastInsertRowid), outputs };
   }, { ai: true });
