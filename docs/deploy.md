@@ -28,13 +28,14 @@ A VM with 1 vCPU and 2 GB of memory is enough for the app. The AI runs elsewhere
    PROD_HOST=ink.example.edu
    STAGING_HOST=ink-staging.example.edu
    ```
-6. One env file per app, `.env.prod` and `.env.staging` (git ignores both; `chmod 600` them). Start from `.env.example`, and set at least these. Use a different `AUTH_SECRET` in each (`openssl rand -base64 32`):
+6. One env file per app, `.env.prod` and `.env.staging` (git ignores both; `chmod 600` them). Start from `.env.example`, and set at least these. Use a different `AUTH_SECRET` and `INK_DATA_KEY` in each (`openssl rand -base64 32`). `INK_DATA_KEY` encrypts student names: the app will not start without it, and never change it once data exists. Keep a copy in a password manager, apart from the backups (a backup cannot show names without it):
    ```
    INK_PROVIDER=anthropic
    ANTHROPIC_API_KEY=...
    GOOGLE_CLIENT_ID=...
    GOOGLE_CLIENT_SECRET=...
    AUTH_SECRET=...
+   INK_DATA_KEY=...                           # openssl rand -base64 32; different per app
    APP_URL=https://ink.example.edu            # staging: https://ink-staging.example.edu
    DIRECTOR_EMAIL=director@example.edu
    ALLOWED_EMAIL_DOMAIN=example.edu
@@ -94,8 +95,9 @@ Rolling back: check out the previous commit and run the same `build prod` and `u
    ```
 4. Copy `/srv/ink/backups` off the VM too (a VM disk loss takes the backups with it). The files are encrypted, so any storage is fine. Use a mirroring command, so files the VM deleted for age are deleted offsite too and the retention period holds there as well, for example nightly at 03:45 (`rclone sync` and `rsync --delete` both mirror deletions):
    ```
-   45 3 * * * rclone sync /srv/ink/backups remote:ink-backups >> /var/log/ink-backup.log 2>&1
+   45 3 * * * rclone sync --max-delete 20 /srv/ink/backups remote:ink-backups >> /var/log/ink-backup.log 2>&1
    ```
+   `--max-delete 20` makes rclone stop instead of wiping the offsite copy if the local folder is ever empty or missing by mistake.
    If the offsite storage has versioning or a trash, set it to expire after the same number of days.
 5. Test a restore (monthly, and after any change): copy the key to the VM for a moment, run, then delete it.
    ```
@@ -112,7 +114,7 @@ Backups follow the data retention rule: a backup is kept at most `INK_RETENTION_
 
 **Purge** deletes data older than `INK_RETENTION_DAYS` (set in `.env.prod`) and must run with the app stopped, or the log file keeps the deleted text (the script warns and exits 2). It is not automatic: schedule it. Weekly, Sunday 03:40, after the nightly backup (root crontab):
 ```
-40 3 * * 0 cd /srv/ink && docker compose stop prod && docker compose run --rm --no-deps tools npm run purge >> /var/log/ink-purge.log 2>&1; cd /srv/ink && docker compose start prod
+40 3 * * 0 cd /srv/ink && docker compose stop prod && docker compose run -T --rm --no-deps tools npm run purge >> /var/log/ink-purge.log 2>&1; cd /srv/ink && docker compose start prod
 ```
 Prod is down for a few seconds. The `start` runs even when the purge fails. Backups drop old data on their own schedule (section 4).
 

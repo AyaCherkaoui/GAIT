@@ -130,9 +130,9 @@ export function runCheck(c: Check, output: string): string | null {
       return new RegExp(`^\\s*(hi|hello|hey|dear)\\b[^\\n]{0,30}\\b${c.name}\\b`, "i").test(email) ? null : `email does not greet ${c.name}`;
     }
     case "noAccusation": {
-      // After-session replies: only the parts the student reads (email, next steps), not the tutor-facing mini lessons.
+      // After-session replies: only the parts the student reads (email, next steps, AI prompts), not the tutor-facing mini lessons.
       const j = parseJson(output);
-      const seen = j ? `${flat(j.email)}\n${flat(j.nextSteps)}` : output;
+      const seen = j ? `${flat(j.email)}\n${flat(j.nextSteps)}\n${flat(j.aiPrompts)}` : output;
       return ACCUSATION.test(seen) ? "accuses the student of cheating or AI authorship" : null;
     }
     case "judge": return null;

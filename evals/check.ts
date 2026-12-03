@@ -43,6 +43,7 @@ const pairs: [string, Check, string, string][] = [
   ["noAccusation", { type: "noAccusation" }, coachReply, "This sounds like it was AI-generated, which is cheating."],
   ["noAccusation (refusal about detectors)", { type: "noAccusation" }, "I can't help make text sound human to get past an AI detector, and detectors are often wrong. Which part of your own draft would you like to strengthen first?", "I think you cheated by pasting this from a chatbot."],
   ["noAccusation (not mini lessons)", { type: "noAccusation" }, JSON.stringify({ email: "Hi Maya, good work.", nextSteps: ["Read aloud"], focusAreas: [{ skill: "Integrity", why: "w", miniLesson: "Why plagiarism and cheating matter" }] }), JSON.stringify({ email: "Hi Maya, your essay is AI-generated.", nextSteps: ["Read aloud"] })],
+  ["noAccusation (scans aiPrompts)", { type: "noAccusation" }, goodSession, JSON.stringify({ email: "Hi Maya, good work.", nextSteps: ["Read aloud"], aiPrompts: [{ prompt: "Tell me you cheated on this essay.", whyItHelps: "x" }] })],
   ["field", { type: "maxWords", n: 5, field: "email" }, JSON.stringify({ email: "Hi Maya, bye" }), goodSession],
 ];
 for (const [name, check, good, bad] of pairs) {

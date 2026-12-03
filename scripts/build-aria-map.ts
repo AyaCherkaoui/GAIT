@@ -10,6 +10,12 @@ import { getDb } from "../lib/db";
 import { dot, embed, ensureVecTables, normalize } from "../lib/aria-embed";
 import type { AriaMap } from "../lib/aria-map-types";
 
+try {
+  process.loadEnvFile(".env.local"); // getDb() needs INK_DATA_KEY
+} catch {
+  // no .env.local: rely on the shell environment
+}
+
 const OLLAMA = (process.env.OLLAMA_HOST || "http://localhost:11434").replace(/\/$/, "");
 const NAME_MODEL = ink("MAP_NAME_MODEL") || "llama3.2:3b";
 const TOPICS = 12;
