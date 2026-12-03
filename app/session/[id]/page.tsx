@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import DirectorNote from "@/components/DirectorNote";
 import SessionOutputsView from "@/components/SessionOutputs";
-import { ErrorBox, Loading, PageHeader, Working, btn2Cls, btnBlueCls, inputCls, labelCls } from "@/components/ui";
+import { AiUnavailable, ErrorBox, Loading, PageHeader, Working, btn2Cls, btnBlueCls, inputCls, labelCls } from "@/components/ui";
 import { fmtDate } from "@/components/format";
 import { get, post } from "@/lib/client";
-import type { Reflection, SessionRecord, SessionSummary } from "@/lib/types";
+import type { Reflection, SessionOutputs, SessionRecord, SessionSummary } from "@/lib/types";
 
 const FIELDS: [keyof Omit<Reflection, "updatedAt">, string][] = [
   ["learned", "What did I learn in this session?"],
@@ -36,6 +36,8 @@ export default function SessionDetail({ params }: { params: Promise<{ id: string
   const [readOnly, setReadOnly] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
 
   async function remove() {
     setDeleting(true);
@@ -95,6 +97,20 @@ export default function SessionDetail({ params }: { params: Promise<{ id: string
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form]);
+
+  async function retry() {
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      const r = await post<{ outputs: SessionOutputs | null }>(`/api/session/${id}/retry`, {});
+      if (r.outputs) setSession((x) => (x ? { ...x, outputs: r.outputs } : x));
+      else setRetryError("Still unavailable, try again later.");
+    } catch (err) {
+      setRetryError((err as Error).message);
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   async function help(e: React.FormEvent) {
     e.preventDefault();
@@ -174,7 +190,7 @@ export default function SessionDetail({ params }: { params: Promise<{ id: string
 
       <section aria-labelledby="s-out" className="space-y-3 border-t border-stone-200 pt-6">
         <h2 id="s-out" className="font-display text-2xl font-semibold text-ink">Follow-up for the student</h2>
-        <SessionOutputsView id={session.id} outputs={session.outputs} />
+        {session.outputs ? <SessionOutputsView id={session.id} outputs={session.outputs} /> : readOnly ? <p className="text-sm text-stone-600">No follow-up was written for this session.</p> : <AiUnavailable onRetry={retry} retrying={retrying} error={retryError} />}
       </section>
 
       <nav aria-label="Other sessions" className="flex flex-wrap justify-between gap-3 border-t border-stone-200 pt-4">

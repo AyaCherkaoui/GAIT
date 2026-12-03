@@ -34,10 +34,16 @@ export default function DirectorSessionView({ params }: { params: Promise<{ id: 
           ))}
         </dl>
       </Card>
-      <Card title="Email draft"><p className="whitespace-pre-wrap text-[15px] text-stone-800">{session.outputs.email}</p></Card>
-      <Card title="Next steps">
-        <ul className="list-disc space-y-1.5 pl-5 text-[15px] text-stone-800">{session.outputs.nextSteps.map((s, i) => <li key={i}>{s}</li>)}</ul>
-      </Card>
+      {session.outputs ? (
+        <>
+          <Card title="Email draft"><p className="whitespace-pre-wrap text-[15px] text-stone-800">{session.outputs.email}</p></Card>
+          <Card title="Next steps">
+            <ul className="list-disc space-y-1.5 pl-5 text-[15px] text-stone-800">{session.outputs.nextSteps.map((s, i) => <li key={i}>{s}</li>)}</ul>
+          </Card>
+        </>
+      ) : (
+        <Card title="Follow-up"><p className="text-[15px] text-stone-800">No follow-up was written for this session.</p></Card>
+      )}
       <DirectorNote sessionId={id} />
       <Link href="/admin/sessions" className="inline-flex min-h-10 items-center text-sm font-medium text-indigo-700 underline underline-offset-4">All sessions</Link>
     </div>

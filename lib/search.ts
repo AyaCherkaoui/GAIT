@@ -54,15 +54,16 @@ function docsById(ids: string[]): Map<string, Hit> {
 }
 
 /** Hybrid search: word match plus meaning match (local embeddings), merged by reciprocal rank, then reranked. */
-export async function smartSearch(question: string): Promise<{ hits: Hit[]; terms: string[]; indexEmpty: boolean; related: string[] }> {
+export async function smartSearch(question: string): Promise<{ hits: Hit[]; terms: string[]; indexEmpty: boolean; related: string[]; aiUnavailable?: boolean }> {
   if (docCount() === 0) return { hits: [], terms: [], indexEmpty: true, related: [] };
   const semantic = semanticSearch(question, 25).catch(() => []);
+  let aiUnavailable = false;
   const expanded = await askJson<{ terms?: unknown }>({
     model: "fast",
     system:
       'A writing-center tutor is searching the center\'s shared folder of handouts, training material, templates and reports. Turn their question into 6-12 short keywords or phrases (include synonyms and related terms). Return {"terms": [...]}.',
     messages: [{ role: "user", content: question }],
-  }).catch(() => ({ terms: [] }));
+  }).catch(() => { aiUnavailable = true; return { terms: [] }; });
   // The model's JSON is not trusted: keep only string terms.
   const terms = Array.isArray(expanded?.terms) ? expanded.terms.filter((t): t is string => typeof t === "string").slice(0, 12) : [];
   const words = keywordSearch([question, ...terms]);
@@ -77,7 +78,7 @@ export async function smartSearch(question: string): Promise<{ hits: Hit[]; term
     .map(([id]) => byId.get(id) || extra.get(id))
     .filter((h): h is Hit => !!h)
     .slice(0, 25);
-  if (!candidates.length) return { hits: [], terms, indexEmpty: false, related: [] };
+  if (!candidates.length) return { hits: [], terms, indexEmpty: false, related: [], aiUnavailable };
   const related = candidates.map((c) => c.driveId);
   const fallback = () => candidates.slice(0, 5);
   const picked = await askJson<{ picks?: unknown }>({
@@ -90,7 +91,7 @@ export async function smartSearch(question: string): Promise<{ hits: Hit[]; term
         content: `Question: ${question}\n\n${candidates.map((c, i) => `[${i}] ${c.name}: ${c.snippet}`).join("\n")}`,
       },
     ],
-  }).catch(() => null);
+  }).catch(() => { aiUnavailable = true; return null; });
   const picks = Array.isArray(picked?.picks) ? (picked.picks as { i?: unknown; reason?: unknown }[]) : [];
   const hits: Hit[] = [];
   const seen = new Set<number>();
@@ -100,5 +101,5 @@ export async function smartSearch(question: string): Promise<{ hits: Hit[]; term
     seen.add(i);
     hits.push({ ...candidates[i], reason: typeof p.reason === "string" ? p.reason : undefined });
   }
-  return { hits: tagged(hits.length ? hits.slice(0, 5) : fallback()), terms, indexEmpty: false, related };
+  return { hits: tagged(hits.length ? hits.slice(0, 5) : fallback()), terms, indexEmpty: false, related, aiUnavailable };
 }

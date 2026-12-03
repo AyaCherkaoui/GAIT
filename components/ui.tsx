@@ -41,6 +41,17 @@ export function ErrorBox({ error }: { error: string | null }) {
   );
 }
 
+/** Shown when a session is saved but the AI could not write its follow-up: the notes are safe, Retry asks again. */
+export function AiUnavailable({ onRetry, retrying, error }: { onRetry: () => void; retrying: boolean; error?: string | null }) {
+  return (
+    <div className="space-y-3">
+      <ErrorBox error="AI is unavailable right now, your notes are saved." />
+      <ErrorBox error={error ?? null} />
+      {retrying ? <Working label="Writing the follow-up" /> : <button type="button" className={`${btn2Cls} min-h-10`} onClick={onRetry}>Retry</button>}
+    </div>
+  );
+}
+
 /** Plain loading text for a page-load request. */
 export function Loading() {
   return <p role="status" aria-busy="true" className="text-sm text-stone-600">Loading…</p>;

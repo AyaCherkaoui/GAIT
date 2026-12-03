@@ -7,7 +7,7 @@ This is v0, a rough first draft that runs on one computer. Tutors sign in with G
 
 ## What it does
 - **After session** (`/session`): the tutor's notes become an email draft, printable next steps (`/session/<id>/print`), and AI prompts the student can use that coach rather than write.
-- **ARIA search** (`/search`): searches the ARIA Google Drive folder. Claude turns the question into keywords, SQLite full-text search finds candidates, and Claude picks the best 5.
+- **ARIA search** (`/search`): searches the ARIA Google Drive folder. Claude turns the question into keywords, SQLite full-text search finds candidates, and Claude picks the best 5. When the AI is down it falls back to keyword results and the response carries `aiUnavailable: true`; the page shows "AI unavailable, showing keyword results."
 - **Task planner** (`/taskforce`, nav label "Task planner"; not the volunteer task forces): turns a task into steps, an outline, questions, and related ARIA files.
 - **Practice** (`/practice`): role-play a tricky student with feedback afterwards, or take a 5-question refresher quiz.
 
@@ -77,6 +77,7 @@ One policy per course, the same for every tutor (table `course_policies`, `lib/p
 - `lib/claude.ts`: the only place that calls Claude. It always adds `lib/prompts/coaching-rules.md` to the system prompt.
 - `lib/db.ts`: SQLite file `ink.db`, or the existing `gait.db` if only that exists (override the path with `INK_DB`; tables `users`, `sessions`, `tasks`, `quiz_results`, and the full-text index `aria_docs`). Sessions, tasks and quiz results belong to one user; rows from before sign-in existed have no owner and are hidden from everyone.
 - `proxy.ts`: first gate (login required except `/login` and `/api/auth/*`) and security headers. `lib/auth.ts` and `lib/session-token.ts`: Google sign-in and the signed session cookie. `lib/api.ts`: `handle(req, fn)` wraps every API route (401 when signed out, size-checked JSON body, rate limit on AI routes, no internal error text).
+- Save first: `POST /api/session` stores the notes (outputs NULL) before asking the AI (`lib/session-ai.ts`). If the AI fails it returns `{ id, outputs: null, aiUnavailable: true }`; `/session` and `/session/[id]` show "AI is unavailable right now, your notes are saved" with a Retry button (`AiUnavailable` in `components/ui.tsx`), which calls `POST /api/session/[id]/retry` (owner only, 404 otherwise, rate limited like other AI routes; it fills outputs once and does nothing on a finished session). History, print and the director view handle a session with no outputs.
 - `lib/search.ts`: ARIA search.
 - Live sessions: `lib/session-types.ts` (types and focus areas), `lib/approaches.ts` (static draft approaches, shown with the chip "Draft: director to confirm"), `components/SessionTimer.tsx` (the timer comes from timestamps in localStorage key `ink-live-session`, so it survives reload and is shared across tabs; Finish merges into the `ink-draft-session` draft and opens `/session`). Type, focus, minutes and `tutee_id` are saved in the session notes JSON.
 - Tutees: table `tutees` (one row per tutor and lower-cased first name; `sessions.tutee_id`, backfilled once from `student_name`). `lib/tutees.ts`; `app/api/tutees` is owner only (another tutor's tutee is a 404).

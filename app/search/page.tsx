@@ -49,6 +49,7 @@ export default function SearchPage() {
   const [recent, setRecent] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiDown, setAiDown] = useState(false);
   const [related, setRelated] = useState<string[]>([]);
   const [focusKey, setFocusKey] = useState(0);
   const [focusDoc, setFocusDoc] = useState<FocusDoc>(null);
@@ -73,12 +74,14 @@ export default function SearchPage() {
     setLoading(true);
     setError(null);
     setHits(null);
+    setAiDown(false);
     setPicked(null);
     setFocused(false);
     box.current?.blur();
     try {
-      const r = await post<{ hits: Hit[]; terms: string[]; indexEmpty: boolean; related?: string[] }>("/api/search", { q: text });
+      const r = await post<{ hits: Hit[]; terms: string[]; indexEmpty: boolean; related?: string[]; aiUnavailable?: boolean }>("/api/search", { q: text });
       setRelated(r.related || []);
+      setAiDown(!!r.aiUnavailable);
       setFocusKey((k) => k + 1);
       if (r.indexEmpty) {
         // Only the empty-index message: no "Nothing matched" under it.
@@ -173,6 +176,8 @@ export default function SearchPage() {
 
       {loading && <Stage />}
       {error && <p role="alert" className="border-t border-stone-100 px-4 py-3 text-sm text-red-800">{error}</p>}
+
+      {aiDown && hits && !loading && !showIdeas && <p role="status" className="border-t border-stone-100 px-4 py-2 text-xs text-stone-700">AI unavailable, showing keyword results.</p>}
 
       {shown && hits && !loading && !showIdeas && (
         <div className="border-t border-stone-100">

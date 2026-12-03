@@ -4,7 +4,7 @@ import type { Reflection, SessionNotes, SessionRecord, SessionSummary } from "./
 
 type Row = {
   id: number; created_at: string; student_name: string; course: string;
-  notes: string; outputs: string; reflection: string | null;
+  notes: string; outputs: string | null; reflection: string | null;
 };
 
 export function parseReflection(raw: string | null): Reflection | null {
@@ -27,7 +27,7 @@ export function getSession(id: number, userId: number): SessionRecord | null {
     student_name: decryptName(row.student_name),
     course: row.course,
     notes: JSON.parse(row.notes),
-    outputs: JSON.parse(row.outputs),
+    outputs: row.outputs ? JSON.parse(row.outputs) : null,
     reflection: parseReflection(row.reflection),
   };
 }
@@ -69,7 +69,7 @@ function forDirector(row: Row & { tutor: string }): SessionRecord & { tutor: str
     student_name: decryptName(row.student_name).trim().split(/\s+/)[0] ?? "",
     course: row.course,
     notes,
-    outputs: JSON.parse(row.outputs),
+    outputs: row.outputs ? JSON.parse(row.outputs) : null,
     reflection: null,
     tutor: row.tutor,
   };

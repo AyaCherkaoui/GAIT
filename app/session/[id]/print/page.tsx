@@ -13,6 +13,13 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
   const s = getSession(Number((await params).id), user.id);
   if (!s) notFound();
   const o = s.outputs;
+  if (!o)
+    return (
+      <article className="mx-auto max-w-2xl space-y-4 p-6 text-[15px]">
+        <p>The follow-up for this session has not been written yet.</p>
+        <Link href={`/session/${s.id}`} className="inline-flex min-h-10 items-center text-sm font-medium text-indigo-700 underline underline-offset-4">Back to the session to retry</Link>
+      </article>
+    );
   return (
     <article className="mx-auto max-w-2xl space-y-6 bg-white p-6 text-[15px] leading-relaxed text-black print:p-0">
       <Link href={`/session/${s.id}`} className="inline-flex min-h-10 items-center text-sm font-medium text-indigo-700 underline underline-offset-4 print:hidden">← Back to the session</Link>
