@@ -25,10 +25,12 @@ export type SessionNotes = {
   focus?: string[];
   minutes?: number;
   tutee_id?: number;
+  /** Voice-first was on, kept so a retry writes the same kind of follow-up. */
+  voice?: boolean;
 };
 export type Reflection = { learned: string; wantToImprove: string; wentWell: string; goalNextTime: string; updatedAt: string };
 export type SessionSummary = { id: number; created_at: string; student_name: string; course: string; reflection: Reflection | null; focus?: string };
-export type SessionRecord = SessionSummary & { notes: SessionNotes; outputs: SessionOutputs };
+export type SessionRecord = SessionSummary & { notes: SessionNotes; outputs: SessionOutputs | null };
 
 export type Hit = { driveId: string; name: string; url: string; snippet: string; reason?: string; taskForce?: string | null };
 

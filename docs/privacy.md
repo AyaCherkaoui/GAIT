@@ -21,6 +21,8 @@ Logs hold the route, error name and status only, never prompts, student text or 
 ## What is sent to the AI provider
 - Sent: the tutor's notes, the course, the course AI policy, and the tutor's questions.
 - Never sent: the student's name. The session prompt says "the student", and any occurrence of the name inside the notes is replaced with "the student" before sending. The email greeting is filled in on this computer after the reply comes back.
+- Never sent: the tutor's private concern. It is not part of any AI request, whichever provider is set (`isLocalProvider()` in `lib/claude.ts` tells whether the model runs on this computer; the default is to withhold the concern even then, so switching providers later cannot leak it).
+- Saved before sent: a session's notes (with the encrypted name) are written to `ink.db` before the AI is asked. If the AI fails the notes stay, the page says "AI is unavailable right now, your notes are saved", and Retry asks again. The log records only the route and error name.
 - The tutor's free-text notes still go to the provider. With `INK_PROVIDER=ollama` nothing leaves the computer. A hosted provider (Groq, Gemini, OpenRouter, Grok, Anthropic) receives the notes; free tiers may use them for training, so use a paid provider with a no-training agreement before real student work goes through Ink.
 
 ## Retention

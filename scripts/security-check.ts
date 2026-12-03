@@ -72,12 +72,17 @@ async function main() {
   // Stand-in for the AI service the app talks to (INK_PROVIDER=anthropic). A request carrying the leak marker gets a 400 that echoes
   // the whole request back, like a chatty provider; anything else gets a dropped connection, as if the service were down.
   let markerHits = 0;
+  let standInDown = true; // while true, requests carrying RETRYMARKER- get a 500
   const privBodies: string[] = []; // requests carrying the privacy marker: recorded, answered like a healthy provider
   const standIn = http.createServer((q, s2) => {
     let raw = "";
     q.on("data", (c) => (raw += c));
     q.on("end", () => {
-      if (raw.includes("PRIVMARKER-")) {
+      if (raw.includes("RETRYMARKER-") && standInDown) {
+        s2.statusCode = 500; // a provider outage that answers: the notes must still be saved
+        return s2.end("{}");
+      }
+      if (raw.includes("PRIVMARKER-") || raw.includes("RETRYMARKER-")) {
         privBodies.push(raw);
         const text = JSON.stringify({ email: "Hi [First name],\nGood work today.", nextSteps: ["Read it aloud"], focusAreas: [], aiPrompts: [], dontAskAi: [] });
         s2.setHeader("content-type", "application/json");
@@ -650,6 +655,37 @@ async function main() {
       check("names: deleting it again is 404", (await call(`/api/session/${sid2}`, { method: "DELETE" }, alice)).status === 404);
     }
 
+    // 13c. Save first: the AI is down, the session is still saved, then a retry fills it in.
+    {
+      const RM = `RETRYMARKER-${randomBytes(6).toString("hex")}`;
+      allow.run("rita@augustana.edu", "Rita", "tutor");
+      allow.run("rob@augustana.edu", "Rob", "tutor");
+      const rita = sessionCookieValue(signInFromGoogle({ sub: "g-rita", email: "rita@augustana.edu", email_verified: true, name: "Rita" }));
+      const rob = sessionCookieValue(signInFromGoogle({ sub: "g-rob", email: "rob@augustana.edu", email_verified: true, name: "Rob" }));
+      const privBefore = privBodies.length;
+      const res = await post("/api/session", { studentName: "Pat", course: "ENGL 101", notes: { workedOn: `thesis ${RM}`, struggles: "intro", wentWell: "" } }, rita);
+      const made = (await res.json()) as { id?: number; outputs?: unknown; aiUnavailable?: boolean };
+      check("save first: with the AI down the response is 200 with aiUnavailable and the id", res.status === 200 && made.aiUnavailable === true && made.outputs === null && typeof made.id === "number", `${res.status} ${JSON.stringify(made)}`);
+      const sid = made.id ?? -1;
+      const row = db.prepare("SELECT notes, outputs FROM sessions WHERE id = ?").get(sid) as { notes: string; outputs: string | null } | undefined;
+      check("save first: the notes are saved and the outputs are empty", !!row && row.outputs === null && row.notes.includes(RM), JSON.stringify(row));
+      const seen = await (await call(`/api/session/${sid}`, {}, rita)).json() as { session?: { outputs: unknown } };
+      check("save first: the saved session opens with no outputs", seen.session?.outputs === null);
+      check("save first: the print page opens for a session with no outputs", (await call(`/session/${sid}/print`, {}, rita)).status === 200);
+      check("retry: another tutor gets 404", (await post(`/api/session/${sid}/retry`, {}, rob)).status === 404);
+      check("retry: signed out is 401", (await post(`/api/session/${sid}/retry`, {})).status === 401);
+      const still = await post(`/api/session/${sid}/retry`, {}, rita);
+      const stillBody = (await still.json()) as { aiUnavailable?: boolean };
+      check("retry: with the AI still down it answers 200 aiUnavailable and keeps the notes", still.status === 200 && stillBody.aiUnavailable === true);
+      standInDown = false;
+      const ok = await post(`/api/session/${sid}/retry`, {}, rita);
+      const okBody = (await ok.json()) as { outputs?: { email?: string } };
+      check("retry: once the AI is back the outputs are filled in", ok.status === 200 && okBody.outputs?.email?.startsWith("Hi Pat,") === true, JSON.stringify(okBody));
+      check("retry: the outputs are stored", (db.prepare("SELECT outputs FROM sessions WHERE id = ?").get(sid) as { outputs: string | null }).outputs !== null);
+      check("retry: the AI was asked again exactly once more", privBodies.length === privBefore + 1);
+      check("retry: an owner retry on a finished session does not call the AI again", (await post(`/api/session/${sid}/retry`, {}, rita)).status === 200 && privBodies.length === privBefore + 1);
+    }
+
     // 14. No prompt text in logs: a request carrying a unique marker goes through a provider error that echoes it back.
     {
       const MARKER = `LEAKMARKER-${randomBytes(8).toString("hex")}`;
@@ -660,11 +696,12 @@ async function main() {
         ["/api/session", { studentName: "Lee, Pat", course: "ENGL 101", notes: { workedOn: `thesis ${MARKER}`, struggles: "", wentWell: "" } }],
         ["/api/ai-talk", { action: "ownership", text: `a paragraph ${MARKER}` }],
       ] as const) leakCodes.push((await post(p, body, leakTutor)).status);
-      check("log leak: the marker requests reached the stand-in AI and failed", leakCodes.every((c) => c === 500) && markerHits > 0, `${leakCodes.join(",")} hits=${markerHits}`);
+      // The session is saved first, so its AI failure is a 200 with aiUnavailable; the other route still fails with a 500.
+      check("log leak: the marker requests reached the stand-in AI and failed", leakCodes[0] === 200 && leakCodes[1] === 500 && markerHits > 0, `${leakCodes.join(",")} hits=${markerHits}`);
       await new Promise((res) => setTimeout(res, 1000));
       const serverLog = fs.readFileSync(path.join(dir, "server.log"), "utf8");
       check("log leak: the server log never contains the prompt text", !serverLog.includes(MARKER), serverLog.split("\n").filter((l) => l.includes(MARKER)).slice(0, 2).join(" | ").slice(0, 300));
-      check("log leak: a failed request is still logged (name and status only)", /\[ink\] error POST \/api\/session \w+ status=400/.test(serverLog));
+      check("log leak: a failed request is still logged (name and status only)", /\[ink\] error session outputs \w+ status=400/.test(serverLog));
 
       // Ollama logs on its own error path (lib/claude.ts; the hosted providers only throw, and handle() logs them through logError, covered above): capture console.error in this process. The stand-in echoes the end of the request, where the user's text sits.
       const echoAi = http.createServer((q, s2) => {

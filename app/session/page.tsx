@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import SessionOutputsView from "@/components/SessionOutputs";
-import { ErrorBox, PageHeader, Working, btn2Cls, btnBlueCls, inputCls, labelCls } from "@/components/ui";
+import { AiUnavailable, ErrorBox, PageHeader, Working, btn2Cls, btnBlueCls, inputCls, labelCls } from "@/components/ui";
 import VoiceToggle, { useVoiceFirst } from "@/components/VoiceToggle";
 import { get, post } from "@/lib/client";
 import { readLocal, writeLocal } from "@/lib/local";
@@ -24,7 +24,9 @@ export default function SessionPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ id: number; outputs: SessionOutputs } | null>(null);
+  const [result, setResult] = useState<{ id: number; outputs: SessionOutputs | null } | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const set = (k: keyof Draft, v: string) => { setF((x) => ({ ...x, [k]: v, ...(k === "studentName" ? { tuteeId: "" } : {}) })); if (fieldError) setFieldError(null); };
@@ -89,7 +91,7 @@ export default function SessionPage() {
     setFieldError(null);
     setLoading(true);
     try {
-      const r = await post<{ id: number; outputs: SessionOutputs }>("/api/session", {
+      const r = await post<{ id: number; outputs: SessionOutputs | null }>("/api/session", {
         studentName: f.studentName, course: f.course, voice,
         tuteeId: f.tuteeId ? Number(f.tuteeId) : undefined,
         notes: {
@@ -107,6 +109,20 @@ export default function SessionPage() {
       setError((err as Error).message); // the form stays filled so nothing is lost
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function retry() {
+    if (!result) return;
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      const r = await post<{ id: number; outputs: SessionOutputs | null }>(`/api/session/${result.id}/retry`, {});
+      setResult(r);
+    } catch (err) {
+      setRetryError((err as Error).message);
+    } finally {
+      setRetrying(false);
     }
   }
 
@@ -199,6 +215,15 @@ export default function SessionPage() {
           <ErrorBox error={error} />
           <p className="text-sm text-stone-700">Your notes are still in the form.</p>
           <button type="button" className={`${btn2Cls} min-h-10`} onClick={() => generate()} disabled={loading}>Try again</button>
+        </div>
+      )}
+
+      {result && !o && (
+        <div ref={resultRef} className="scroll-mt-20 space-y-3">
+          <AiUnavailable onRetry={retry} retrying={retrying} error={retryError} />
+          <p className="text-sm text-stone-700">
+            <Link className="font-semibold text-ink underline underline-offset-4" href={`/session/${result.id}`}>Open the saved session</Link> to add your reflection while you wait.
+          </p>
         </div>
       )}
 
