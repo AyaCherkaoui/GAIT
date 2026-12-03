@@ -4,7 +4,8 @@ import { getDb } from "@/lib/db";
 import { listSessions } from "@/lib/sessions";
 import { appliedPolicy } from "@/lib/policies";
 import { isFocus, isSessionType } from "@/lib/session-types";
-import { firstNameOf } from "@/lib/names";
+import { encryptName } from "@/lib/data-key";
+import { firstNameOf, withoutName } from "@/lib/names";
 import { findOrCreateTutee, getTutee } from "@/lib/tutees";
 import { logUsage } from "@/lib/usage";
 import { AI_POLICIES, type AiPolicy, type SessionNotes, type SessionOutputs } from "@/lib/types";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 const SYSTEM = `You help a writing-center tutor prepare a follow-up for a student after a tutoring session.
 Use only what is in the tutor's notes; do not invent details. Return:
 {
-  "email": "a warm, short plain-text email from the tutor to the student: greeting by first name, 2-3 sentence recap, what they did well, the focus areas, next steps, an invitation to come back to the RWC. Sign it 'Your RWC tutor'.",
+  "email": "a warm, short plain-text email from the tutor to the student: greeting 'Hi [First name],', 2-3 sentence recap, what they did well, the focus areas, next steps, an invitation to come back to the RWC. Sign it 'Your RWC tutor'.",
   "nextSteps": ["3-5 concrete actions the student does on their own, each starting with a verb"],
   "focusAreas": [{"skill": "a named writing skill", "why": "why it matters for this assignment, based on the notes", "miniLesson": "3-5 sentences explaining the skill, with one short example on a different topic than the student's paper"}],
   "aiPrompts": [{"prompt": "a prompt the student can paste into any AI tool so the AI coaches them (asks questions, quizzes, explains, or points out patterns) without rewriting their work. Use placeholders like [paste one paragraph] for the student's own text, and include 'Don't rewrite it for me.'", "whyItHelps": "one line"}],
@@ -107,9 +108,10 @@ export async function POST(req: Request) {
     const policy = appliedPolicy(notes.courseCode, chosen);
     notes.aiPolicy = policy;
     body.studentName = str(body.studentName, 200);
-    // Only the first name goes to the model; "Last, First" and "First Last" both work.
+    // The name never goes to the model: the prompt says "the student" and the email greeting is filled in here, after the reply.
     const fullName = body.studentName as string;
-    const firstName = firstNameOf(fullName) || "(not given)";
+    const firstName = firstNameOf(fullName);
+    const anon = (t: string) => withoutName(t, fullName);
     body.course = str(body.course, 300);
     // The tutee: a picked one must be the tutor's own (404 otherwise); otherwise the first name finds or makes one.
     let tuteeId: number | null = null;
@@ -129,20 +131,21 @@ export async function POST(req: Request) {
       messages: [
         {
           role: "user",
-          content: `Student first name: ${firstName}
-Course / assignment: ${body.course || "(not given)"}
-What we worked on: ${notes.workedOn}
-What they struggled with: ${notes.struggles}
-What went well: ${notes.wentWell}
+          content: `Student: the student (name not shared)
+Course / assignment: ${anon((body.course as string) || "(not given)")}
+What we worked on: ${anon(notes.workedOn)}
+What they struggled with: ${anon(notes.struggles)}
+What went well: ${anon(notes.wentWell)}
 Course AI policy: ${policy}
-AI use the student disclosed or the tutor noticed: ${notes.aiUse?.trim() || "(none noted)"}`,
+AI use the student disclosed or the tutor noticed: ${anon(notes.aiUse?.trim() || "(none noted)")}`,
         },
       ],
     });
     const outputs = sanitizeOutputs(generated, policy);
+    outputs.email = outputs.email.replaceAll("[First name]", firstName || "there");
     const info = getDb()
       .prepare("INSERT INTO sessions (student_name, course, notes, outputs, user_id, tutee_id) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(body.studentName as string, body.course as string, JSON.stringify(notes), JSON.stringify(outputs), user.id, tuteeId);
+      .run(encryptName(body.studentName as string), body.course as string, JSON.stringify(notes), JSON.stringify(outputs), user.id, tuteeId);
     logUsage("session", user.id);
     return { id: Number(info.lastInsertRowid), outputs };
   }, { ai: true });

@@ -21,6 +21,7 @@ This is v0, a rough first draft that runs on one computer. Tutors sign in with G
    - `AUTH_SECRET`: at least 32 random characters that sign the login cookie (`openssl rand -base64 32`). The app refuses requests without it.
    - `APP_URL`: where you open the app (default `http://localhost:3100`). In Google Cloud Console add `<APP_URL>/api/auth/callback` as an authorized redirect URI of the same OAuth client. If Google refuses a Desktop-type client for this redirect, create a Web application client instead.
    - `ALLOWED_EMAIL_DOMAIN` (optional): only this email domain may sign in, for example `augustana.edu`. Empty means any Google account.
+   - `INK_DATA_KEY`: 32 random bytes, base64 (`openssl rand -base64 32`). It encrypts student names in the database (AES-256-GCM). The app refuses to start without it. Keep a copy somewhere safe and never change it once data exists. Existing plaintext names are encrypted on the next start.
    - `DIRECTOR_EMAIL`: the director's email. It is always an active director, so the director can never be locked out. The director opens Admin in the nav (`/admin/tutors`) to add tutors and deactivate them. Only people on that list can sign in, and deactivating someone ends their access on their next request.
 4. `npm run sync-aria`: the first run opens a Google sign-in (read-only Drive access) and saves the token to `.google-token.json`. Re-run it whenever ARIA changes.
 5. `npm run dev -- -p 3100` and open http://localhost:3100 (the port must match `APP_URL`). You sign in with Google first.
@@ -35,9 +36,12 @@ On first sign-in a person picks Student, Tutor or Director at `/welcome` (`POST 
 ## Checks
 - `npm run typecheck`
 - `npm run build`
-- `npm run security-check`: starts a private server on port 3101 with a throwaway database and a stand-in AI service, and probes sign-in, headers, size limits, rate limits, the director-only policy rule and that no prompt text reaches the log.
-- `npm run db-check`: the policy migration (old per-tutor rows to one shared row per course) and the retention purge, on throwaway database files.
+- `npm run security-check`: starts a private server on port 3101 with a throwaway database and a stand-in AI service, and probes sign-in, headers, size limits, rate limits, the director-only policy rule, that no prompt text reaches the log, that no student name reaches the AI or sits in plaintext in the database file, and the owner-only session delete.
+- `npm run db-check`: the policy migration (old per-tutor rows to one shared row per course), the student-name encryption migration and the retention purge, on throwaway database files.
 - `npm run feature-check`: starts a private server on port 3102 (it can run beside `npm run dev`) with a stand-in AI server, checks the session help route and the search fallback, then opens every page at 390px and 1280px in Chrome and fails on sideways scroll, a non-200 status or an error overlay. Screenshots go to `.feature-shots/`. Needs Google Chrome installed, or set `CHROME_PATH`.
+
+## Privacy
+Student names never reach the AI (prompts say "the student"; `withoutName` in `lib/names.ts` scrubs the name from the notes, and the email greeting is filled in after the reply) and are encrypted at rest (`lib/data-key.ts`; `tutees.name_hash` is the lookup column, `lib/db.ts` `migrateStudentNames` is the idempotent startup migration). A tutor deletes a session with `DELETE /api/session/[id]` (owner only, 404 for anyone else, including the director); the page `/session/[id]` has a "Delete this session" button with a confirm step. See [docs/privacy.md](docs/privacy.md) for what is stored, what the AI provider sees, retention, backups, offboarding and incident response.
 
 ## Course AI policies
 One policy per course, the same for every tutor (table `course_policies`, `lib/policies.ts`). Only the director creates or edits one (`POST /api/policies` is a 403 for a tutor, and `/policies` shows tutors a read-only list). Rows moved from the old per-tutor copies are `confirmed = 0`: the session coach ignores them and tutors see "not confirmed by the director" until the director saves them once (`confirmed = 1`); the director sees them marked "Needs your review" with what other tutors had saved. On startup `lib/db.ts` moves any older per-tutor rows into the shared table (the most recently updated row per course wins) and keeps every old row in `course_policies_archive`; it is safe to run twice. `npm run db-check` tests this on throwaway databases.

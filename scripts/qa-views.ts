@@ -93,6 +93,7 @@ async function main() {
   Object.assign(process.env, {
     INK_DB: path.join(dir, "test.db"),
     AUTH_SECRET: SECRET,
+    INK_DATA_KEY: Buffer.alloc(32, 7).toString("base64"), // throwaway test key
     APP_URL: BASE,
     ALLOWED_EMAIL_DOMAIN: "example.test",
     DIRECTOR_EMAIL: "director@example.test",

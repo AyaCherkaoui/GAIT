@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { decryptName } from "./data-key";
 import type { Reflection, SessionNotes, SessionRecord, SessionSummary } from "./types";
 
 type Row = {
@@ -23,7 +24,7 @@ export function getSession(id: number, userId: number): SessionRecord | null {
   return {
     id: row.id,
     created_at: row.created_at,
-    student_name: row.student_name,
+    student_name: decryptName(row.student_name),
     course: row.course,
     notes: JSON.parse(row.notes),
     outputs: JSON.parse(row.outputs),
@@ -41,7 +42,15 @@ export function listSessions(userId: number): SessionSummary[] {
   const rows = getDb()
     .prepare("SELECT id, created_at, student_name, course, reflection, json_extract(notes, '$.workedOn') AS focus FROM sessions WHERE user_id = ? ORDER BY id DESC LIMIT 50")
     .all(userId) as (Omit<Row, "notes" | "outputs"> & { focus: string | null })[];
-  return rows.map((r) => ({ ...r, focus: shortFocus(r.focus), reflection: parseReflection(r.reflection) }));
+  return rows.map((r) => ({ ...r, student_name: decryptName(r.student_name), focus: shortFocus(r.focus), reflection: parseReflection(r.reflection) }));
+}
+
+/** The tutor deletes their own session (notes, outputs, reflection and director note live on the row). false when it is not theirs. secure_delete wipes the freed text; the checkpoint folds the old log frames in. */
+export function deleteSession(id: number, userId: number): boolean {
+  const db = getDb();
+  const gone = Number(db.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").run(id, userId).changes) > 0;
+  if (gone) db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  return gone;
 }
 
 /** The tutor's own words are kept private: the director never gets the private concern, and sees only the student's first name. */
@@ -50,7 +59,7 @@ function forDirector(row: Row & { tutor: string }): SessionRecord & { tutor: str
   return {
     id: row.id,
     created_at: row.created_at,
-    student_name: row.student_name.trim().split(/\s+/)[0] ?? "",
+    student_name: decryptName(row.student_name).trim().split(/\s+/)[0] ?? "",
     course: row.course,
     notes,
     outputs: JSON.parse(row.outputs),
@@ -80,5 +89,5 @@ export function listSessionsForDirector(): DirectorSessionRow[] {
        FROM sessions s JOIN users u ON u.id = s.user_id ORDER BY s.id DESC LIMIT 200`,
     )
     .all() as { id: number; created_at: string; student_name: string; course: string; tutor: string }[];
-  return rows.map((r) => ({ id: r.id, created_at: r.created_at, tutor: r.tutor, student: r.student_name.trim().split(/\s+/)[0] ?? "", course: r.course }));
+  return rows.map((r) => ({ id: r.id, created_at: r.created_at, tutor: r.tutor, student: decryptName(r.student_name).trim().split(/\s+/)[0] ?? "", course: r.course }));
 }

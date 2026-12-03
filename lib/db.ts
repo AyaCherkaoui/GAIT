@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import { ink } from "./env";
+import { decryptName, encryptName, isEncrypted, nameHash, requireDataKey } from "./data-key";
 import { firstNameOf } from "./names";
 
 let cached: DatabaseSync | undefined;
@@ -65,6 +66,50 @@ function migrateCoursePolicies(db: DatabaseSync) {
   }
 }
 
+/**
+ * Student names at rest: sessions.student_name and tutees.first_name hold AES-256-GCM ciphertext (lib/data-key.ts); tutees are found
+ * by name_hash (HMAC), never by the name. One transaction, and each step skips rows already done, so running it twice changes nothing:
+ * 1. encrypt and hash old plaintext tutees, 2. link sessions saved before tutees existed (same name split as lib/names.ts; rows with no
+ * owner are skipped), 3. encrypt old plaintext session names. When it changed anything, the old plaintext is wiped from free pages and the log.
+ */
+function migrateStudentNames(db: DatabaseSync) {
+  let changed = 0;
+  db.exec("PRAGMA secure_delete = ON");
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.exec("DROP INDEX IF EXISTS tutees_user_name");
+    const setTutee = db.prepare("UPDATE tutees SET first_name = ?, name_hash = ? WHERE id = ?");
+    for (const t of db.prepare("SELECT id, first_name FROM tutees").all() as { id: number; first_name: string }[]) {
+      if (isEncrypted(t.first_name)) continue;
+      setTutee.run(encryptName(t.first_name), nameHash(t.first_name), t.id);
+      changed++;
+    }
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS tutees_user_hash ON tutees (user_id, name_hash)");
+    const add = db.prepare("INSERT OR IGNORE INTO tutees (user_id, first_name, name_hash) VALUES (?, ?, ?)");
+    const find = db.prepare("SELECT id FROM tutees WHERE user_id = ? AND name_hash = ?");
+    const link = db.prepare("UPDATE sessions SET tutee_id = ? WHERE id = ?");
+    for (const r of db.prepare("SELECT id, user_id, student_name FROM sessions WHERE tutee_id IS NULL AND user_id IS NOT NULL AND trim(student_name) != ''").all() as { id: number; user_id: number; student_name: string }[]) {
+      const first = firstNameOf(decryptName(r.student_name));
+      if (!first) continue;
+      add.run(r.user_id, encryptName(first), nameHash(first));
+      link.run((find.get(r.user_id, nameHash(first)) as { id: number }).id, r.id);
+    }
+    const setSession = db.prepare("UPDATE sessions SET student_name = ? WHERE id = ?");
+    for (const r of db.prepare("SELECT id, student_name FROM sessions WHERE student_name IS NOT NULL AND student_name != '' AND student_name NOT LIKE 'enc1:%'").all() as { id: number; student_name: string }[]) {
+      setSession.run(encryptName(r.student_name), r.id);
+      changed++;
+    }
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+  if (changed) {
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    db.exec("VACUUM");
+  }
+}
+
 /** The handle is cached only after every migration succeeded, so a failed start is retried instead of leaving a half-migrated database in use. */
 export function getDb(): DatabaseSync {
   if (cached) return cached;
@@ -84,7 +129,8 @@ function openDb(): DatabaseSync {
 }
 
 function migrate(db: DatabaseSync): DatabaseSync {
-  db.exec("PRAGMA busy_timeout = 30000; PRAGMA journal_mode = WAL;");
+  requireDataKey(); // fail closed before any student name is read or written
+  db.exec("PRAGMA busy_timeout = 30000; PRAGMA journal_mode = WAL; PRAGMA secure_delete = ON;"); // deleted text is overwritten, not left in free pages
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -190,25 +236,14 @@ function migrate(db: DatabaseSync): DatabaseSync {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id),
       first_name TEXT NOT NULL,
+      name_hash TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     );
-    CREATE UNIQUE INDEX IF NOT EXISTS tutees_user_name ON tutees (user_id, lower(first_name));
   `);
+  if (!hasColumn("tutees", "name_hash")) db.exec("ALTER TABLE tutees ADD COLUMN name_hash TEXT");
   if (!hasColumn("sessions", "tutee_id")) db.exec("ALTER TABLE sessions ADD COLUMN tutee_id INTEGER REFERENCES tutees(id)");
   db.exec("CREATE INDEX IF NOT EXISTS sessions_tutee ON sessions (tutee_id)");
-  // One-time backfill from student_name (same name split as the session route, lib/names.ts). Rows with no owner are skipped.
-  {
-    const rows = db.prepare("SELECT id, user_id, student_name FROM sessions WHERE tutee_id IS NULL AND user_id IS NOT NULL AND trim(student_name) != ''").all() as { id: number; user_id: number; student_name: string }[];
-    const add = db.prepare("INSERT OR IGNORE INTO tutees (user_id, first_name) VALUES (?, ?)");
-    const find = db.prepare("SELECT id FROM tutees WHERE user_id = ? AND lower(first_name) = lower(?)");
-    const link = db.prepare("UPDATE sessions SET tutee_id = ? WHERE id = ?");
-    for (const r of rows) {
-      const first = firstNameOf(r.student_name);
-      if (!first) continue;
-      add.run(r.user_id, first);
-      link.run((find.get(r.user_id, first) as { id: number }).id, r.id);
-    }
-  }
+  migrateStudentNames(db);
   // Task forces: one membership per person; ARIA file tags (source: folder, ai or director); the task force a task belongs to.
   db.exec(`
     CREATE TABLE IF NOT EXISTS task_force_members (

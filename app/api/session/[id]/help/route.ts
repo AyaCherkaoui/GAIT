@@ -1,5 +1,6 @@
 import { handle, readJson, str } from "@/lib/api";
 import { ask, NotFoundError, UserFacingError } from "@/lib/claude";
+import { withoutName } from "@/lib/names";
 import { getSession } from "@/lib/sessions";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const question = str((await readJson(req)).question, 2000);
     if (!question.trim()) throw new UserFacingError("Type what you would like help with.");
     const n = session.notes;
+    const anon = (t: string) => withoutName(t, session.student_name); // the student's name never goes to the provider
     const answer = await ask({
       model: "fast",
       maxTokens: 700,
@@ -20,9 +22,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       messages: [
         {
           role: "user",
-          content: `Session notes. Course: ${session.course || "(not given)"}. Worked on: ${n.workedOn}. Struggled with: ${n.struggles}. Went well: ${n.wentWell}.${
+          content: `Session notes. Course: ${anon(session.course || "(not given)")}. Worked on: ${anon(n.workedOn)}. Struggled with: ${anon(n.struggles)}. Went well: ${anon(n.wentWell)}.${
             session.reflection ? ` The tutor's reflection: wants to improve ${session.reflection.wantToImprove}; goal next time ${session.reflection.goalNextTime}.` : ""
-          }\n\nThe tutor asks: ${question.trim()}`,
+          }\n\nThe tutor asks: ${anon(question.trim())}`,
         },
       ],
     });

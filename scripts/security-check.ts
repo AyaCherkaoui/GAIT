@@ -22,6 +22,7 @@ const SECRET = randomBytes(32).toString("base64url");
 Object.assign(process.env, {
   INK_DB: path.join(dir, "test.db"),
   AUTH_SECRET: SECRET,
+  INK_DATA_KEY: Buffer.alloc(32, 7).toString("base64"), // throwaway test key
   APP_URL: BASE,
   ALLOWED_EMAIL_DOMAIN: "augustana.edu",
   GOOGLE_CLIENT_ID: "test-client.apps.googleusercontent.com",
@@ -71,10 +72,17 @@ async function main() {
   // Stand-in for the AI service the app talks to (INK_PROVIDER=anthropic). A request carrying the leak marker gets a 400 that echoes
   // the whole request back, like a chatty provider; anything else gets a dropped connection, as if the service were down.
   let markerHits = 0;
+  const privBodies: string[] = []; // requests carrying the privacy marker: recorded, answered like a healthy provider
   const standIn = http.createServer((q, s2) => {
     let raw = "";
     q.on("data", (c) => (raw += c));
     q.on("end", () => {
+      if (raw.includes("PRIVMARKER-")) {
+        privBodies.push(raw);
+        const text = JSON.stringify({ email: "Hi [First name],\nGood work today.", nextSteps: ["Read it aloud"], focusAreas: [], aiPrompts: [], dontAskAi: [] });
+        s2.setHeader("content-type", "application/json");
+        return s2.end(JSON.stringify({ id: "msg_1", type: "message", role: "assistant", model: "x", content: [{ type: "text", text }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
+      }
       if (!raw.includes("LEAKMARKER-")) return q.socket.destroy();
       markerHits++;
       s2.statusCode = 400;
@@ -600,6 +608,30 @@ async function main() {
         else process.env[k] = saved[k];
       }
       fakeAi.close();
+    }
+
+    // 13b. Student names: never sent to the AI, encrypted in the file, deletable only by the owner.
+    {
+      const PRIV = `PRIVMARKER-${randomBytes(6).toString("hex")}`;
+      const res = await post("/api/session", { studentName: "Zebediah Quillfeather", course: "ENGL 101", notes: { workedOn: `thesis for Zebediah ${PRIV}`, struggles: "the intro", wentWell: "" } }, alice);
+      const made = (await res.json()) as { id?: number; outputs?: { email?: string } };
+      const sid2 = made.id ?? -1;
+      check("names: the session was saved", res.status === 200 && typeof sid2 === "number", String(res.status));
+      check("names: the prompt sent to the AI has no part of the student's name", privBodies.length === 1 && !/zebediah|quillfeather/i.test(privBodies[0]), privBodies[0]?.slice(0, 300));
+      check("names: the email greeting still has the first name", made.outputs?.email?.startsWith("Hi Zebediah,") === true, made.outputs?.email);
+      db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+      const raw = [process.env.INK_DB!, `${process.env.INK_DB}-wal`].filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f).toString("latin1")).join("");
+      check("names: the name is not plaintext in the database file", !raw.includes("Quillfeather")); // the tutor's free-text notes may still say the first name; only the name fields are encrypted
+      check("names: the stored name is ciphertext", String((db.prepare("SELECT student_name FROM sessions WHERE id = ?").get(sid2) as { student_name: string }).student_name).startsWith("enc1:"));
+      check("names: the owner still reads the name", (await (await call(`/api/session/${sid2}`, {}, alice)).text()).includes("Zebediah Quillfeather"));
+      const bobNow = sessionCookieValue(signInFromGoogle({ sub: "g-5", email: "bob@augustana.edu", email_verified: true })); // earlier checks logged bobC out
+      const bobDel = await call(`/api/session/${sid2}`, { method: "DELETE" }, bobNow);
+      check("names: another tutor cannot delete the session (404)", bobDel.status === 404, `${bobDel.status} ${await bobDel.text()}`);
+      check("names: a director cannot delete another tutor's session (404)", (await call(`/api/session/${sid2}`, { method: "DELETE" }, carolC)).status === 404);
+      check("names: signed out, DELETE is 401", (await call(`/api/session/${sid2}`, { method: "DELETE" })).status === 401);
+      check("names: the session is still there", (db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE id = ?").get(sid2) as { n: number }).n === 1);
+      check("names: the owner deletes it (200) and the row is gone", (await call(`/api/session/${sid2}`, { method: "DELETE" }, alice)).status === 200 && (db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE id = ?").get(sid2) as { n: number }).n === 0);
+      check("names: deleting it again is 404", (await call(`/api/session/${sid2}`, { method: "DELETE" }, alice)).status === 404);
     }
 
     // 14. No prompt text in logs: a request carrying a unique marker goes through a provider error that echoes it back.

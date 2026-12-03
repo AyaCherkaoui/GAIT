@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
+import { requireDataKey } from "@/lib/data-key";
 import { requireAuthSecret, SESSION_COOKIE, verifyToken } from "@/lib/session-token";
 
 const dev = process.env.NODE_ENV !== "production";
@@ -32,6 +33,7 @@ function secure(res: NextResponse) {
  */
 export function proxy(req: NextRequest) {
   requireAuthSecret();
+  requireDataKey();
   const { pathname, search } = req.nextUrl;
   const open = pathname === "/login" || pathname.startsWith("/api/auth/");
   let token = verifyToken<{ role?: string; uid?: number; sv?: number }>(req.cookies.get(SESSION_COOKIE)?.value);
