@@ -29,7 +29,7 @@ Object.assign(process.env, {
   // Real provider calls are impossible: the AI service points at a closed port.
   INK_PROVIDER: "anthropic",
   ANTHROPIC_API_KEY: "test",
-  ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
+  ANTHROPIC_BASE_URL: "http://127.0.0.1:9", // replaced below by the stand-in AI service
 });
 
 let failures = 0;
@@ -67,6 +67,23 @@ async function main() {
     ["Smith, Jr.", ""], ["Smith Jr., Pat", "Pat"], ["Smith, Pat, Jr.", "Pat"], ["Pat Smith Jr.", "Pat"],
     ["Smith, III", ""], ["Smith II, Pat", "Pat"], ["Jr.", ""], ["", ""],
   ] as const) check(`names: "${input}" gives "${want}"`, firstNameOf(input) === want, firstNameOf(input));
+
+  // Stand-in for the AI service the app talks to (INK_PROVIDER=anthropic). A request carrying the leak marker gets a 400 that echoes
+  // the whole request back, like a chatty provider; anything else gets a dropped connection, as if the service were down.
+  let markerHits = 0;
+  const standIn = http.createServer((q, s2) => {
+    let raw = "";
+    q.on("data", (c) => (raw += c));
+    q.on("end", () => {
+      if (!raw.includes("LEAKMARKER-")) return q.socket.destroy();
+      markerHits++;
+      s2.statusCode = 400;
+      s2.setHeader("content-type", "application/json");
+      s2.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: `bad request: ${raw}` } }));
+    });
+  });
+  await new Promise<void>((res) => standIn.listen(0, "127.0.0.1", res));
+  process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${(standIn.address() as { port: number }).port}`;
 
   const log = fs.openSync(path.join(dir, "server.log"), "w");
   const server = spawn("npx", ["next", "dev", "-p", String(PORT), ...(ink("DEV_ARGS")?.split(" ").filter(Boolean) ?? [])], {
@@ -298,13 +315,20 @@ async function main() {
     check("signed out: POST /api/ai-talk is 401", (await post("/api/ai-talk", {})).status === 401);
     check("a tutee gets 403 from /api/policies", (await call("/api/policies", {}, ginaC)).status === 403 && (await post("/api/policies", { courseCode: "ENGL 101" }, ginaC)).status === 403);
     check("a tutee gets 403 from /api/ai-talk", (await post("/api/ai-talk", { action: "ownership", text: "x" }, ginaC)).status === 403);
-    check("policies: missing course code is 400", (await post("/api/policies", {}, alice)).status === 400);
-    check("policies: wrong type is 400", (await post("/api/policies", { courseCode: 5 }, alice)).status === 400);
+    check("policies: missing course code is 400 (director)", (await post("/api/policies", {}, carolC)).status === 400);
+    check("policies: wrong type is 400 (director)", (await post("/api/policies", { courseCode: 5 }, carolC)).status === 400);
     check("ai-talk: unknown action is 400", (await post("/api/ai-talk", { action: "nope" }, alice)).status === 400);
     check("ai-talk: empty paragraph is 400", (await post("/api/ai-talk", { action: "ownership", text: "" }, alice)).status === 400);
     check("ai-talk: unknown situation is 400", (await post("/api/ai-talk", { action: "tailor", scenario: "zzz" }, alice)).status === 400);
-    check("a tutor saves a policy", (await post("/api/policies", { courseCode: "engl  101", policy: "limited" }, alice)).status === 200);
-    check("another tutor does not see it", !(await (await call("/api/policies?q=", {}, bobC)).text()).includes("ENGL 101"));
+    r = await post("/api/policies", { courseCode: "engl  101", policy: "limited" }, alice);
+    check("a tutor cannot save a policy (403 with a clear message)", r.status === 403 && ((await r.json()) as { error?: string }).error?.includes("Only the director") === true);
+    check("the director saves a policy", (await post("/api/policies", { courseCode: "engl  101", policy: "limited" }, carolC)).status === 200);
+    check("a director edit replaces the one policy for the course", (await post("/api/policies", { courseCode: "ENGL 101", policy: "banned", details: "No AI" }, carolC)).status === 200);
+    for (const [who, c] of [["alice", alice], ["bob", bobC]] as const) {
+      const one = (await (await call("/api/policies?code=ENGL%20101", {}, c)).json()) as { policy?: { policy?: string; details?: string } | null };
+      const all = (await (await call("/api/policies?q=", {}, c)).json()) as { policies?: { course_code: string }[] };
+      check(`every tutor sees the same policy (${who}: lookup and search)`, one.policy?.policy === "banned" && one.policy.details === "No AI" && all.policies?.filter((p) => p.course_code === "ENGL 101").length === 1, JSON.stringify(one));
+    }
 
     // News (#18)
     {
@@ -570,8 +594,61 @@ async function main() {
       }
       fakeAi.close();
     }
+
+    // 14. No prompt text in logs: a request carrying a unique marker goes through a provider error that echoes it back.
+    {
+      const MARKER = `LEAKMARKER-${randomBytes(8).toString("hex")}`;
+      allow.run("leaky@augustana.edu", "Leaky", "tutor");
+      const leakTutor = sessionCookieValue(signInFromGoogle({ sub: "g-leak", email: "leaky@augustana.edu", email_verified: true, name: "Leaky" }));
+      const leakCodes: number[] = [];
+      for (const [p, body] of [
+        ["/api/session", { studentName: "Lee, Pat", course: "ENGL 101", notes: { workedOn: `thesis ${MARKER}`, struggles: "", wentWell: "" } }],
+        ["/api/ai-talk", { action: "ownership", text: `a paragraph ${MARKER}` }],
+      ] as const) leakCodes.push((await post(p, body, leakTutor)).status);
+      check("log leak: the marker requests reached the stand-in AI and failed", leakCodes.every((c) => c === 500) && markerHits > 0, `${leakCodes.join(",")} hits=${markerHits}`);
+      await new Promise((res) => setTimeout(res, 1000));
+      const serverLog = fs.readFileSync(path.join(dir, "server.log"), "utf8");
+      check("log leak: the server log never contains the prompt text", !serverLog.includes(MARKER), serverLog.split("\n").filter((l) => l.includes(MARKER)).slice(0, 2).join(" | ").slice(0, 300));
+      check("log leak: a failed request is still logged (name and status only)", /\[ink\] error POST \/api\/session \w+ status=400/.test(serverLog));
+
+      // The other providers log on their own error paths (lib/claude.ts): capture console.error in this process. The stand-in echoes the end of the request, where the user's text sits.
+      const echoAi = http.createServer((q, s2) => {
+        let raw = "";
+        q.on("data", (c) => (raw += c));
+        q.on("end", () => {
+          s2.statusCode = 400;
+          s2.setHeader("content-type", "application/json");
+          s2.end(JSON.stringify({ error: { message: `bad request ...${raw.slice(-150)}` } }));
+        });
+      });
+      await new Promise<void>((res) => echoAi.listen(0, "127.0.0.1", res));
+      const base = `http://127.0.0.1:${(echoAi.address() as { port: number }).port}`;
+      const { ask: askModel } = await import("../lib/claude");
+      const keep = { ...process.env };
+      const logged: string[] = [];
+      const realError = console.error;
+      console.error = (...a: unknown[]) => void logged.push(a.map(String).join(" "));
+      try {
+        process.env.INK_PROVIDER = "ollama";
+        process.env.OLLAMA_HOST = base;
+        await askModel({ system: "s", messages: [{ role: "user", content: MARKER }] }).catch(() => {});
+        process.env.INK_PROVIDER = "groq";
+        process.env.GROQ_API_KEY = "fake";
+        process.env.INK_API_BASE = `${base}/v1`;
+        await askModel({ system: "s", messages: [{ role: "user", content: MARKER }] }).catch(() => {});
+      } finally {
+        console.error = realError;
+        for (const k of ["INK_PROVIDER", "OLLAMA_HOST", "GROQ_API_KEY", "INK_API_BASE"]) {
+          if (keep[k] === undefined) delete process.env[k];
+          else process.env[k] = keep[k];
+        }
+        echoAi.close();
+      }
+      check("log leak: ollama and hosted-provider errors log no response text", !logged.join("\n").includes(MARKER), logged.join(" | ").slice(0, 300));
+    }
   } finally {
     stop();
+    standIn.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
