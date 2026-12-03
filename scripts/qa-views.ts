@@ -206,6 +206,11 @@ async function main() {
     await page.getByRole("button", { name: "Copy", exact: true }).first().waitFor();
     await snap("saved");
   };
+  const policiesReadOnly: Step = async (page, snap) => {
+    await page.getByText("Only the director adds or changes course policies").waitFor();
+    check("policies: a tutor has no Save policy button", (await page.getByRole("button", { name: "Save policy" }).count()) === 0);
+    await snap("read-only");
+  };
   const aiTalk: Step = async (page, snap) => {
     await page.getByRole("button", { name: "Tailor it" }).click();
     await page.getByRole("button", { name: "Tailor it" }).waitFor({ timeout: 30_000 });
@@ -298,7 +303,7 @@ async function main() {
     { path: "/news", steps: news },
     { path: "/debrief", steps: debrief },
     { path: "/voice" },
-    { path: "/policies", steps: policies },
+    { path: "/policies", steps: c === "director" ? policies : policiesReadOnly },
     { path: "/ai-talk", steps: aiTalk },
     { path: "/basics", steps: basics },
   ].map((v) => ({ ...v, path: v.path.replace(String(sid), c === "director" ? String(dsid) : String(sid)) }));

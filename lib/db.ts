@@ -15,13 +15,53 @@ function dbPath(): string {
   return !fs.existsSync(fresh) && fs.existsSync(legacy) ? legacy : fresh;
 }
 
+/**
+ * Course AI policies: one row per course, set by the director and read by every tutor (updated_by = who saved it last).
+ * A database from before this change has one row per tutor (or, before sign-in, a table with no user_id): those rows are
+ * copied whole into course_policies_archive (kept, never dropped) and the newest row per course becomes the shared one.
+ * The new table is recognised by its updated_by column, so running this again changes nothing.
+ */
+function migrateCoursePolicies(db: DatabaseSync) {
+  db.exec("BEGIN IMMEDIATE"); // the check and the move happen under one write lock, so two processes starting together cannot both migrate
+  try {
+    const cols = (db.prepare("PRAGMA table_info(course_policies)").all() as { name: string }[]).map((c) => c.name);
+    const old = cols.length > 0 && !cols.includes("updated_by");
+    db.exec(`CREATE TABLE IF NOT EXISTS course_policies_archive (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, course_code TEXT, professor TEXT, policy TEXT, details TEXT, source TEXT,
+      updated_at TEXT, archived_at TEXT DEFAULT (datetime('now'))
+    )`);
+    if (old) db.exec("ALTER TABLE course_policies RENAME TO course_policies_old");
+    db.exec(`CREATE TABLE IF NOT EXISTS course_policies (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      course_code TEXT NOT NULL UNIQUE,
+      professor TEXT DEFAULT '',
+      policy TEXT NOT NULL DEFAULT 'unknown',
+      details TEXT DEFAULT '',
+      source TEXT DEFAULT '',
+      updated_at TEXT DEFAULT (datetime('now')),
+      updated_by INTEGER REFERENCES users(id)
+    )`);
+    if (old) {
+      const who = cols.includes("user_id") ? "user_id" : "NULL";
+      db.exec(`INSERT INTO course_policies_archive (user_id, course_code, professor, policy, details, source, updated_at)
+               SELECT ${who}, course_code, professor, policy, details, source, updated_at FROM course_policies_old ORDER BY rowid;
+               INSERT INTO course_policies (course_code, professor, policy, details, source, updated_at, updated_by)
+               SELECT course_code, professor, policy, details, source, updated_at, ${who} FROM course_policies_old WHERE true ORDER BY updated_at ASC, rowid ASC
+               ON CONFLICT(course_code) DO UPDATE SET professor = excluded.professor, policy = excluded.policy, details = excluded.details,
+                 source = excluded.source, updated_at = excluded.updated_at, updated_by = excluded.updated_by;
+               DROP TABLE course_policies_old;`);
+    }
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+
 export function getDb(): DatabaseSync {
   if (db) return db;
   db = new DatabaseSync(dbPath());
   db.exec("PRAGMA busy_timeout = 30000; PRAGMA journal_mode = WAL;");
-  // A database from before sign-in has course_policies keyed by course_code alone: set it aside, copied back below.
-  const oldPolicies = db.prepare("PRAGMA table_info(course_policies)").all() as { name: string }[];
-  if (oldPolicies.length && !oldPolicies.some((c) => c.name === "user_id")) db.exec("ALTER TABLE course_policies RENAME TO course_policies_old");
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -98,27 +138,9 @@ export function getDb(): DatabaseSync {
   `);
   if (!hasColumn("sessions", "director_note")) db.exec("ALTER TABLE sessions ADD COLUMN director_note TEXT");
   if (!hasColumn("sessions", "director_note_at")) db.exec("ALTER TABLE sessions ADD COLUMN director_note_at TEXT");
-  // Course AI policies: each tutor keeps their own.
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS course_policies (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER REFERENCES users(id),
-      course_code TEXT NOT NULL,
-      professor TEXT DEFAULT '',
-      policy TEXT NOT NULL DEFAULT 'unknown',
-      details TEXT DEFAULT '',
-      source TEXT DEFAULT '',
-      updated_at TEXT DEFAULT (datetime('now')),
-      UNIQUE (user_id, course_code)
-    );
-  `);
-  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'course_policies_old'").get()) {
-    db.exec(`INSERT INTO course_policies (course_code, professor, policy, details, source, updated_at)
-             SELECT course_code, professor, policy, details, source, updated_at FROM course_policies_old;
-             DROP TABLE course_policies_old;`);
-  }
+  migrateCoursePolicies(db);
   // Tables that existed before sign-in lack user_id; the director takes the old rows over (lib/auth.ts).
-  for (const table of ["course_policies", "debriefs", "usage_events"]) {
+  for (const table of ["debriefs", "usage_events"]) {
     if (!hasColumn(table, "user_id")) db.exec(`ALTER TABLE ${table} ADD COLUMN user_id INTEGER REFERENCES users(id)`);
   }
   db.exec("CREATE INDEX IF NOT EXISTS debriefs_user ON debriefs (user_id, id)");

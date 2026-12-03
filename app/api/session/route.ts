@@ -103,7 +103,7 @@ export async function POST(req: Request) {
     if (privateConcern) notes.privateConcern = privateConcern;
     // The tutor's choice wins; "unknown" means no choice was made, so the policy saved for the course code (if any) is used.
     const chosen: AiPolicy = AI_POLICIES.includes(raw.aiPolicy as AiPolicy) ? (raw.aiPolicy as AiPolicy) : "unknown";
-    const saved = notes.courseCode ? getPolicy(notes.courseCode, user.id) : null;
+    const saved = notes.courseCode ? getPolicy(notes.courseCode) : null;
     const policy: AiPolicy = chosen !== "unknown" ? chosen : (saved?.policy ?? "unknown");
     notes.aiPolicy = policy;
     body.studentName = str(body.studentName, 200);

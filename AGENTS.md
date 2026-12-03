@@ -35,8 +35,19 @@ On first sign-in a person picks Student, Tutor or Director at `/welcome` (`POST 
 ## Checks
 - `npm run typecheck`
 - `npm run build`
-- `npm run security-check`: starts a private server on port 3101 with a throwaway database and probes sign-in, headers, size limits and rate limits (no AI calls).
+- `npm run security-check`: starts a private server on port 3101 with a throwaway database and a stand-in AI service, and probes sign-in, headers, size limits, rate limits, the director-only policy rule and that no prompt text reaches the log.
+- `npm run db-check`: the policy migration (old per-tutor rows to one shared row per course) and the retention purge, on throwaway database files.
 - `npm run feature-check`: starts a private server on port 3102 (it can run beside `npm run dev`) with a stand-in AI server, checks the session help route and the search fallback, then opens every page at 390px and 1280px in Chrome and fails on sideways scroll, a non-200 status or an error overlay. Screenshots go to `.feature-shots/`. Needs Google Chrome installed, or set `CHROME_PATH`.
+
+## Course AI policies
+One policy per course, the same for every tutor (table `course_policies`, `lib/policies.ts`). Only the director creates or edits one (`POST /api/policies` is a 403 for a tutor, and `/policies` shows tutors a read-only list). On startup `lib/db.ts` moves any older per-tutor rows into the shared table (the most recently updated row per course wins) and keeps every old row in `course_policies_archive`; it is safe to run twice. `npm run db-check` tests this on throwaway databases.
+
+## Data retention
+- What is kept: tutors' sessions (notes, outputs, reflections), debriefs and usage counts, plus the first-name `tutees` rows. Course policies, tasks, quiz results, accounts and the ARIA index are not personal session data and are not purged.
+- For how long: set `INK_RETENTION_DAYS` (in `.env.local`). Empty or `0` keeps everything, which is the default until the director sets the period.
+- How to apply it: run `npm run purge` (for example from a daily cron job). It deletes sessions, debriefs and usage events older than that many days, and students left with no sessions, then prints counts only. It does nothing when the period is unset.
+- Backups must follow the same period: a copy of `ink.db` older than the period still holds the deleted rows. Setting up backups is not part of this app yet.
+- Logs never hold prompts, student text or provider replies, only the route, error name and status (`lib/log.ts`). `npm run security-check` fails if a prompt reaches the server log.
 
 ## Layout
 - `app/`: pages and API routes (`app/api/*/route.ts`). Pages: `/`, `/session`, `/session/[id]` (reflection and coaching help), `/history`, `/search`, `/taskforce`, `/practice`, `/policies`, `/ai-talk`, `/debrief`, `/voice`, `/reading`, `/news` (tutor reading from public teaching feeds; `app/api/news` lists, `app/api/news/try` turns an article into one coaching move; `NEWS_FIXTURE=1` reads `lib/fixtures/news.xml` for checks), `/coach` (student coaching), `/impact`, `/admin/tutors`, `/admin/sessions` (director's read-only view of a tutor's session: student first name only, never the tutor's private concern or debrief), `/session/live` (live session: timer, approach, notes; Home has the "Start a session" panel), `/tutees` and `/tutees/[id]` (a tutor's own students by first name, with a timeline; owner only, the director has no access), `/admin/courses` (the director sets the shared English 101 course).

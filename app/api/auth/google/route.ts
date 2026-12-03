@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 import { startGoogleSignIn } from "@/lib/auth";
 import { OAUTH_COOKIE, OAUTH_SECONDS, safeNext, secureCookies } from "@/lib/session-token";
 
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
     });
     return res;
   } catch (e) {
-    console.error(e);
+    logError("GET /api/auth/google", e);
     return NextResponse.redirect(new URL("/login?error=config", process.env.APP_URL || req.url));
   }
 }

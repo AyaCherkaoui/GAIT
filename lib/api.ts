@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getUserFromRequest, type User } from "./auth";
 import { aiContext, rateLimit } from "./limits";
 import { NotFoundError, UserFacingError } from "./claude";
+import { logError } from "./log";
 
 /** A user-facing error with its own status (413 too large, 429 too many requests). */
 export class HttpError extends UserFacingError {
@@ -33,7 +34,7 @@ export async function handle(req: Request, fn: (user: User) => Promise<unknown>,
     }
     return NextResponse.json(await aiContext.run({ userId: user.id, calls: 0 }, () => fn(user)));
   } catch (e) {
-    console.error(e);
+    logError(`${req.method} ${new URL(req.url).pathname}`, e);
     const known = e instanceof UserFacingError;
     const message = known ? e.message : "Something went wrong. Please try again.";
     const status = e instanceof HttpError ? e.status : e instanceof NotFoundError ? 404 : known ? 400 : 500;

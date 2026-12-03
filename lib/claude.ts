@@ -165,7 +165,7 @@ async function askOllama(opts: Internal): Promise<string> {
   }
   if (!res.ok) {
     if (res.status === 404) throw new UserFacingError(`Ollama does not have the model "${model}". Run \`ollama pull ${model}\` and try again.`);
-    console.error(`Ollama error ${res.status}: ${(await readReason(res)).slice(0, 500)}`);
+    console.error(`[ink] error ollama status=${res.status}`); // never the response text: it can echo the prompt
     throw new UserFacingError("The AI service had a problem. Please try again.");
   }
   const data = (await res.json().catch(() => null)) as { message?: { content?: string } } | null;
