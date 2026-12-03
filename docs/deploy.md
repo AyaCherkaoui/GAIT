@@ -8,11 +8,20 @@ A VM with 1 vCPU and 2 GB of memory is enough for the app. The AI runs elsewhere
 
 1. Create an Ubuntu 24.04 (or similar) VM and two DNS `A` records pointing at its IP, for example `ink.example.edu` (prod) and `ink-staging.example.edu` (staging). Open ports 80 and 443 in the VM's firewall.
 2. Install Docker Engine with the Compose plugin ([docs.docker.com/engine/install](https://docs.docker.com/engine/install/)) and the backup tools: `sudo apt-get install -y git sqlite3 age`.
-3. Get the code: `git clone https://github.com/AyaCherkaoui/GAIT.git /srv/ink && cd /srv/ink`.
-4. Make the data folders. The containers run as the `node` user (uid 1000), so that user must own them:
+3. Get the code (the folder is made with sudo, then handed to your user):
+   ```
+   sudo mkdir -p /srv/ink && sudo chown "$USER" /srv/ink
+   git clone https://github.com/AyaCherkaoui/GAIT.git /srv/ink && cd /srv/ink
+   ```
+4. Add swap. `next build` can run out of memory on a 2 GB VM and the build is killed:
+   ```
+   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
+   Make the data folders. The containers run as the `node` user (uid 1000), not as you, so that uid must own them:
    ```
    mkdir -p data/prod data/staging
-   sudo chown 1000:1000 data/prod data/staging
+   sudo chown -R 1000:1000 data
    ```
 5. Hostnames for Caddy, in `/srv/ink/.env` (git ignores it):
    ```
@@ -32,7 +41,7 @@ A VM with 1 vCPU and 2 GB of memory is enough for the app. The AI runs elsewhere
    INK_RETENTION_DAYS=365
    ```
    Do not set `INK_DB` (the image sets it to `/data/ink.db`) and never set `INK_TEST_TOOLS` on either.
-   `ARIA_FOLDER_ID` is only used by `npm run sync-aria`; see "ARIA index" below.
+   `ARIA_FOLDER_ID` is only used by `npm run sync-aria`; see section 5.
 
 ## 2. Google sign-in: redirect URIs for both hosts
 
@@ -53,7 +62,7 @@ cd /srv/ink
 git fetch origin
 git checkout <branch> && git pull origin <branch>
 docker compose build staging
-docker compose up -d staging caddy
+docker compose up -d --no-deps staging caddy
 curl -fsS https://ink-staging.example.edu/api/health      # {"ok":true}
 ```
 Open the staging host, sign in, and try the change. When it is right and merged to `main`:
@@ -64,13 +73,15 @@ docker compose up -d prod
 curl -fsS https://ink.example.edu/api/health
 docker compose ps        # prod, staging and caddy should say "healthy" / "running"
 ```
-Name the services in `up -d` (do not run it bare after checking out a branch). Roll back by checking out the previous commit and running the same `build prod` and `up -d prod`; the data folder is not touched by a deploy.
+Name the services in `up -d` (do not run it bare after checking out a branch, or it builds and starts prod from that branch). The first time, `caddy` answers 502 for prod until prod is started; that is expected.
+
+Rolling back: check out the previous commit and run the same `build prod` and `up -d prod`. Database changes only go forward: the app adds tables and columns when it starts (`lib/db.ts`) and never removes them. Older code usually still runs on a newer database, but if a release changed what an existing column means, restore the backup taken just before the deploy (section 4, "To restore for real"). So take a backup right before each prod deploy: run the section 4 backup command by hand.
 
 `docker compose logs -f prod` shows the app log (route, error name and status only; never prompts or student text).
 
 ## 4. Backups
 
-`scripts/backup.sh` takes a consistent copy of the live database (`VACUUM INTO`, safe while the app runs), encrypts it with [age](https://github.com/FiloSottile/age) to a public key, and deletes backups older than `INK_RETENTION_DAYS` (same number as the purge rule; empty or 0 keeps all). The private key is never needed on the VM except to test a restore.
+`scripts/backup.sh` takes a consistent copy of the live database (`VACUUM INTO`, safe while the app runs; the plain copy exists only in a private temp folder, never in the backup folder), encrypts it with [age](https://github.com/FiloSottile/age) to a public key, and deletes backups older than `INK_RETENTION_DAYS` (same number as the purge rule; empty or 0 keeps all). The private key is never needed on the VM except to test a restore.
 
 1. On your own computer: `age-keygen -o ink-backup.key`. It prints the public key (`age1...`). Keep `ink-backup.key` in a password manager, **not** on the VM: without it the backups cannot be read.
 2. Try it once by hand (as root, so SQLite can open the files owned by uid 1000):
@@ -81,7 +92,11 @@ Name the services in `up -d` (do not run it bare after checking out a branch). R
    ```
    17 3 * * * INK_DB=/srv/ink/data/prod/ink.db INK_BACKUP_DIR=/srv/ink/backups INK_BACKUP_RECIPIENT=age1... INK_RETENTION_DAYS=365 bash /srv/ink/scripts/backup.sh >> /var/log/ink-backup.log 2>&1
    ```
-4. Copy `/srv/ink/backups` off the VM too (a VM disk loss takes the backups with it); `rclone` or `rsync` to storage you already have works. The files are encrypted, so any storage is fine.
+4. Copy `/srv/ink/backups` off the VM too (a VM disk loss takes the backups with it). The files are encrypted, so any storage is fine. Use a mirroring command, so files the VM deleted for age are deleted offsite too and the retention period holds there as well, for example nightly at 03:45 (`rclone sync` and `rsync --delete` both mirror deletions):
+   ```
+   45 3 * * * rclone sync /srv/ink/backups remote:ink-backups >> /var/log/ink-backup.log 2>&1
+   ```
+   If the offsite storage has versioning or a trash, set it to expire after the same number of days.
 5. Test a restore (monthly, and after any change): copy the key to the VM for a moment, run, then delete it.
    ```
    sudo INK_DB=/srv/ink/data/prod/ink.db INK_BACKUP_DIR=/srv/ink/backups INK_BACKUP_IDENTITY=/root/ink-backup.key bash /srv/ink/scripts/restore-test.sh
@@ -91,12 +106,31 @@ Name the services in `up -d` (do not run it bare after checking out a branch). R
 
 Backups follow the data retention rule: a backup is kept at most `INK_RETENTION_DAYS` days, so rows purged from the database disappear from every backup within that time.
 
-## ARIA index and purge
+## 5. Purge and the ARIA index (the `tools` service)
 
-`npm run sync-aria` and `npm run purge` need Node and `npm ci` (they are not in the slim image). From a checkout on the VM, with the app stopped for `purge`: `INK_DB=/srv/ink/data/prod/ink.db npm run purge`. This is not scripted or tested here; the ARIA sync also needs a one-time Google sign-in that saves `.google-token.json`.
+`npm run purge` and `npm run sync-aria` are not in the slim runtime image. The `tools` service in `compose.yaml` is the same code with Node, the dev dependencies and the scripts; it uses `.env.prod` and `data/prod`, and `docker compose up` never starts it. No Node is needed on the VM. Build it once (and again after a deploy): `docker compose build tools`.
+
+**Purge** deletes data older than `INK_RETENTION_DAYS` (set in `.env.prod`) and must run with the app stopped, or the log file keeps the deleted text (the script warns and exits 2). It is not automatic: schedule it. Weekly, Sunday 03:40, after the nightly backup (root crontab):
+```
+40 3 * * 0 cd /srv/ink && docker compose stop prod && docker compose run --rm --no-deps tools npm run purge >> /var/log/ink-purge.log 2>&1; cd /srv/ink && docker compose start prod
+```
+Prod is down for a few seconds. The `start` runs even when the purge fails. Backups drop old data on their own schedule (section 4).
+
+**ARIA index.** `npm run sync-aria` needs a Google sign-in that opens a browser and listens on `localhost:53682`, which cannot finish on a headless VM. Do the sign-in once on a computer with a browser, then copy the saved token up:
+1. On your computer, in a checkout with `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ARIA_FOLDER_ID` in `.env.local`: `npm run sync-aria`. Sign in when the browser opens. It saves `.google-token.json` (read-only Drive access).
+2. Copy it to the VM and give it to uid 1000:
+   ```
+   scp .google-token.json you@ink.example.edu:/tmp/
+   ssh you@ink.example.edu 'sudo install -o 1000 -g 1000 -m 600 /tmp/.google-token.json /srv/ink/data/prod/.google-token.json && rm /tmp/.google-token.json'
+   ```
+3. On the VM, run the sync whenever ARIA changes (the token refreshes itself; it reads `ARIA_FOLDER_ID` and the Google client from `.env.prod`):
+   ```
+   cd /srv/ink && docker compose run --rm tools npm run sync-aria
+   ```
+   It indexes the prod database while the app runs (SQLite handles that). If Google ever rejects the token, repeat steps 1 and 2.
 
 ## Checks that run in CI
 
 - `npm run eval-check`: the eval scorer on fixed good and bad outputs, no key.
 - `npm run backup-check`: backup, retention, restore test (and that it fails on a mismatch) on a throwaway database and key.
-- `npm run eval`: the 80 AI cases against the real provider; only in the `Evals` workflow, and only when the `INK_EVAL_KEY` secret is set (see AGENTS.md).
+- `npm run eval`: the 80 AI cases against the real provider; only in the `Evals` workflow (weekly and by hand, not on push), and only when the `INK_EVAL_KEY` secret is set (see AGENTS.md).

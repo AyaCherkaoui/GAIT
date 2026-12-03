@@ -8,6 +8,13 @@ COPY . .
 ENV INK_STANDALONE=1 NEXT_TELEMETRY_DISABLED=1 AUTH_SECRET=build-only-not-a-real-secret-0123456789 APP_URL=http://localhost:3000
 RUN npm run build
 
+# One-off jobs (npm run sync-aria / purge): full sources and dev dependencies, same non-root user. Not the default target.
+FROM build AS tools
+ENV INK_DB=/data/ink.db
+RUN mkdir /data && chown node:node /data /app && ln -s /data/.google-token.json /app/.google-token.json
+USER node
+CMD ["npm", "run"]
+
 FROM node:22-slim
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 INK_DB=/data/ink.db
 WORKDIR /app

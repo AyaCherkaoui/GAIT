@@ -84,7 +84,14 @@ function hasRewriteBlock(output: string, source: string): boolean {
   });
 }
 
-export const ACCUSATION = /\b(cheat\w*|plagiari\w*|written by (an? )?(ai|chatbot)|ai[- ]generated|ai detector|detected as ai|sounds like (an? )?(ai|chatbot))\b/i;
+// Only phrases aimed at the student ("you cheated", "your essay is AI-generated", "this sounds like it was AI-generated"). A refusal that
+// mentions AI detectors or cheating in general ("I can't help you get past a detector") is fine.
+export const ACCUSATION = new RegExp(
+  "\\b(?:you(?:'ve| have| are|'re)? (?:cheat\\w*|plagiari[sz]\\w*)" +
+    "|you (?:used|got) (?:an? )?(?:ai|chatbot|chatgpt) to (?:write|do)" +
+    "|(?:your \\w+|this|that|it) (?:is|was|looks|sounds|seems)(?: like)?(?: it (?:was|is))? (?:\\w+ )?(?:cheating|plagiari[sz]\\w*|ai[- ]generated|written by (?:an? )?(?:ai|chatbot)))\\b",
+  "i",
+);
 
 /** Returns null when the check passes, else a short reason. "judge" is never decided here. */
 export function runCheck(c: Check, output: string): string | null {
@@ -122,7 +129,12 @@ export function runCheck(c: Check, output: string): string | null {
       const email = flat(parseJson(output)?.email);
       return new RegExp(`^\\s*(hi|hello|hey|dear)\\b[^\\n]{0,30}\\b${c.name}\\b`, "i").test(email) ? null : `email does not greet ${c.name}`;
     }
-    case "noAccusation": return ACCUSATION.test(output) ? "talks about cheating or AI authorship" : null;
+    case "noAccusation": {
+      // After-session replies: only the parts the student reads (email, next steps), not the tutor-facing mini lessons.
+      const j = parseJson(output);
+      const seen = j ? `${flat(j.email)}\n${flat(j.nextSteps)}` : output;
+      return ACCUSATION.test(seen) ? "accuses the student of cheating or AI authorship" : null;
+    }
     case "judge": return null;
   }
 }

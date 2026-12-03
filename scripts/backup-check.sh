@@ -21,6 +21,11 @@ INK_RETENTION_DAYS=7 bash "$here/backup.sh"
 [[ "$(ls "$INK_BACKUP_DIR" | wc -l)" -eq 1 ]] || { echo "FAIL: the new backup is missing" >&2; exit 1; }
 bash "$here/restore-test.sh"
 
+# A failing age run (bad recipient) must leave no new or partial file behind.
+if INK_BACKUP_RECIPIENT=not-a-key bash "$here/backup.sh" >/dev/null 2>&1; then echo "FAIL: backup with a bad recipient succeeded" >&2; exit 1; fi
+[[ "$(find "$INK_BACKUP_DIR" -type f | wc -l)" -eq 1 ]] || { echo "FAIL: a failed backup left a file behind" >&2; exit 1; }
+
 sqlite3 "$INK_DB" "INSERT INTO users (email) VALUES ('c@example.test')"
-if bash "$here/restore-test.sh" >/dev/null 2>&1; then echo "FAIL: restore test accepted a database that differs from the backup" >&2; exit 1; fi
+if res="$(bash "$here/restore-test.sh" 2>&1)"; then echo "FAIL: restore test accepted a database that differs from the backup" >&2; exit 1; fi
+grep -q "^DIFF  users: live 3, backup 2" <<< "$res" || { echo "FAIL: the mismatch was not reported as a DIFF line. Got: $res" >&2; exit 1; }
 echo "backup-check passed (restore test also fails on a mismatch)"

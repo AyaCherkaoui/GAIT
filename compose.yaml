@@ -17,6 +17,16 @@ services:
     env_file: .env.staging
     volumes:
       - ./data/staging:/data
+  # One-off jobs (npm run sync-aria, npm run purge) on the prod data folder; `up` never starts it. See docs/deploy.md.
+  tools:
+    build:
+      context: .
+      target: tools
+    image: ink:tools
+    profiles: ["tools"]
+    env_file: .env.prod
+    volumes:
+      - ./data/prod:/data
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -29,9 +39,6 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
-    depends_on:
-      - prod
-      - staging
 
 volumes:
   caddy_data:

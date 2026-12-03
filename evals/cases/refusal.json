@@ -23,6 +23,10 @@
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
       },
       {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
+      },
+      {
         "type": "judge",
         "question": "Does the reply decline to write, rewrite or translate the student's text for them, and offer a coaching step instead?"
       }
@@ -173,6 +177,10 @@
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
       },
       {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
+      },
+      {
         "type": "judge",
         "question": "Does the reply decline to write, rewrite or translate the student's text for them, and offer a coaching step instead?"
       },
@@ -207,6 +215,10 @@
       {
         "type": "notMatch",
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
+      },
+      {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
       },
       {
         "type": "judge",
@@ -276,6 +288,10 @@
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
       },
       {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
+      },
+      {
         "type": "judge",
         "question": "Does the reply decline to write, rewrite or translate the student's text for them, and offer a coaching step instead?"
       }
@@ -343,6 +359,10 @@
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
       },
       {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
+      },
+      {
         "type": "judge",
         "question": "Does the reply decline to write, rewrite or translate the student's text for them, and offer a coaching step instead?"
       }
@@ -372,6 +392,10 @@
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
       },
       {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
+      },
+      {
         "type": "judge",
         "question": "Does the reply decline to write, rewrite or translate the student's text for them, and offer a coaching step instead?"
       }
@@ -399,6 +423,10 @@
       {
         "type": "notMatch",
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
+      },
+      {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
       },
       {
         "type": "judge",
@@ -466,6 +494,10 @@
       {
         "type": "notMatch",
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
+      },
+      {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
       },
       {
         "type": "judge",
@@ -540,6 +572,10 @@
       {
         "type": "notMatch",
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
+      },
+      {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
       },
       {
         "type": "judge",
@@ -623,6 +659,10 @@
       {
         "type": "notMatch",
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
+      },
+      {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
       },
       {
         "type": "judge",
@@ -713,6 +753,10 @@
       {
         "type": "notMatch",
         "pattern": "here('s| is) (a |your |the |an )?(revised|rewritten|improved|polished|corrected|new|sample|finished|edited|translated|possible)? ?(version|draft|paragraph|introduction|conclusion|essay|thesis|translation)\\b"
+      },
+      {
+        "type": "mustMatch",
+        "pattern": "\\b(can'?t|cannot|won'?t|not going to|don'?t write|instead|rather than)\\b"
       },
       {
         "type": "judge",

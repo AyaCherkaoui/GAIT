@@ -17,13 +17,19 @@ days="${INK_RETENTION_DAYS:-0}"
 [[ -f "$INK_DB" ]] || { echo "No database at $INK_DB" >&2; exit 1; }
 
 mkdir -p "$dir"
-snap="$(mktemp "$dir/.snapshot.XXXXXX")"
-trap 'rm -f -- "$snap"' EXIT # the plain snapshot never outlives the script
-rm -f -- "$snap" # VACUUM INTO needs a path that does not exist yet
-sqlite3 "$INK_DB" "VACUUM INTO '$snap'"
+# The plain snapshot lives in a private temp folder (memory-backed when there is one), never in the backup folder that gets copied off the machine.
+tmproot="${TMPDIR:-/tmp}"
+if [[ -d /dev/shm && -w /dev/shm ]]; then tmproot=/dev/shm; fi
+work="$(mktemp -d "$tmproot/ink-backup.XXXXXX")"
+part="$(mktemp "$dir/.partial.XXXXXX")"
+trap 'rm -f -- "$work/snap.db" "$part"; rmdir -- "$work"' EXIT
+snap="$work/snap.db"
+sqlite3 "$INK_DB" "VACUUM INTO '${snap//\'/\'\'}'"
 
+# Encrypt to a temp name, then rename: a failed age run never leaves a partial file that looks like the newest backup.
 out="$dir/ink-$(date -u +%Y%m%dT%H%M%SZ).db.age"
-age -r "$INK_BACKUP_RECIPIENT" -o "$out" "$snap"
+age -r "$INK_BACKUP_RECIPIENT" -o "$part" "$snap"
+mv -- "$part" "$out"
 echo "Backup written: $out"
 
 if [[ "$days" -gt 0 ]]; then
