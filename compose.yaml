@@ -1,0 +1,44 @@
+# One VM: prod and staging (same Dockerfile, separate env files and data folders) behind one Caddy.
+# PROD_HOST and STAGING_HOST are read from a .env file next to this one (see docs/deploy.md). Only Caddy publishes ports.
+x-app: &app
+  build: .
+  restart: unless-stopped
+
+services:
+  prod:
+    <<: *app
+    image: ink:prod
+    env_file: .env.prod
+    volumes:
+      - ./data/prod:/data
+  staging:
+    <<: *app
+    image: ink:staging
+    env_file: .env.staging
+    volumes:
+      - ./data/staging:/data
+  # One-off jobs (npm run sync-aria, npm run purge) on the prod data folder; `up` never starts it. See docs/deploy.md.
+  tools:
+    build:
+      context: .
+      target: tools
+    image: ink:tools
+    profiles: ["tools"]
+    env_file: .env.prod
+    volumes:
+      - ./data/prod:/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PROD_HOST: ${PROD_HOST:?set PROD_HOST in .env}
+      STAGING_HOST: ${STAGING_HOST:?set STAGING_HOST in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data:

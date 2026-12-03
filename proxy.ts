@@ -28,14 +28,15 @@ function secure(res: NextResponse) {
 }
 
 /**
- * First gate only (and security headers on every response): every page and API route except /login and /api/auth/* needs a valid session cookie.
+ * First gate only (and security headers on every response): every page and API route except /login, /api/auth/* and /api/health needs a valid session cookie.
  * Route handlers and pages check the user again themselves (lib/auth.ts).
  */
 export function proxy(req: NextRequest) {
   requireAuthSecret();
   requireDataKey();
   const { pathname, search } = req.nextUrl;
-  const open = pathname === "/login" || pathname.startsWith("/api/auth/");
+  // /api/health is the only other open path: the container health check.
+  const open = pathname === "/login" || pathname.startsWith("/api/auth/") || pathname === "/api/health";
   let token = verifyToken<{ role?: string; uid?: number; sv?: number }>(req.cookies.get(SESSION_COOKIE)?.value);
   // A cookie from before the user signed out is no longer valid (the version in users moves on at sign-out).
   if (token) {

@@ -40,6 +40,21 @@ On first sign-in a person picks Student, Tutor or Director at `/welcome` (`POST 
 - `npm run db-check`: the policy migration (old per-tutor rows to one shared row per course), the student-name encryption migration and the retention purge, on throwaway database files.
 - `npm run feature-check`: starts a private server on port 3102 (it can run beside `npm run dev`) with a stand-in AI server, checks the session help route and the search fallback, then opens every page at 390px and 1280px in Chrome and fails on sideways scroll, a non-200 status or an error overlay. Screenshots go to `.feature-shots/`. Needs Google Chrome installed, or set `CHROME_PATH`.
 
+- `npm run eval-check`: the eval scorer on fixed good and bad outputs, plus a look at all 80 case files. No model, no key.
+- `npm run backup-check`: `scripts/backup.sh` and `scripts/restore-test.sh` on a throwaway database and age key, including retention and a failing restore on a mismatch. Needs `sqlite3` and `age`.
+
+## Evals
+`npm run eval` runs the 80 invented cases in `evals/cases/*.json` (after-session outputs, coach replies, refusals to ghostwrite) against the configured `INK_PROVIDER` and prints a score; exit 1 below `INK_EVAL_PASS` (default `0.8`) or when the refusal flow is below `INK_EVAL_REFUSAL_PASS` (default `0.95`). `-- --flow coach` or `-- --id coach-007` runs part of it. It costs real model calls.
+- A case has `input` (tutor notes, or the student's turns) and `checks`. Deterministic checks (`evals/checks.ts`: word limits, must ask a question, no 8-word copy of the student's text, no rewritten paragraph, JSON shape, policy rules, "Don't rewrite it for me", no cheating or AI-authorship talk) run first. A `judge` check (a YES/NO question to the fast model through `lib/claude.ts`) only runs for cases that passed everything else.
+- The prompts under test are read from `app/api/session/route.ts` (`const SYSTEM`) and `app/api/coach/route.ts` (`system:`) at run time (`evals/prompts.ts`), so a prompt change is scored next time. `npm run eval-check` fails if those patterns stop matching.
+- CI: `.github/workflows/ops-checks.yml` runs `eval-check` and `backup-check` on every PR with no secrets. `.github/workflows/evals.yml` runs `npm run eval` weekly and by hand (not on push), only when the secret `INK_EVAL_KEY` (the provider's API key) is set, else it prints a visible notice that it was skipped. The repository variable `INK_EVAL_PROVIDER` picks the provider (default `anthropic`). `ci.yml` is unchanged.
+
+## Deploy
+`Dockerfile` (Node 22 slim, Next standalone output via `INK_STANDALONE=1`, non-root `node` user, database at `/data/ink.db` on a volume), `compose.yaml` (`prod`, `staging`, `caddy`, and a `tools` service for one-off `npm run sync-aria` and `npm run purge` on the prod data, `docker compose run --rm tools ...`) and `Caddyfile` (hostnames from `PROD_HOST` / `STAGING_HOST`, automatic HTTPS). Each app reads its own `.env.prod` / `.env.staging` (git ignores them) and keeps data in `data/prod` / `data/staging`. `GET /api/health` answers `{"ok":true}` without sign-in (the only open route besides `/login` and `/api/auth/*`; `proxy.ts`, tested in `npm run security-check`). Steps for one VM, Google redirect URIs for both hosts and staging-then-prod: `docs/deploy.md`.
+
+## Backups
+`scripts/backup.sh`: `VACUUM INTO` snapshot while the app runs, encrypted with `age` to the public key in `INK_BACKUP_RECIPIENT`, written to `INK_BACKUP_DIR` (default `./backups`); backups older than `INK_RETENTION_DAYS` are deleted (listed, then removed one by one; empty or 0 keeps all). `scripts/restore-test.sh`: decrypts the newest backup with the key file in `INK_BACKUP_IDENTITY`, checks it with SQLite integrity_check, and compares row counts of every table with a fresh snapshot of the live `INK_DB`; exit 1 on any difference. The private key stays off the server. Cron line: `docs/deploy.md`.
+
 ## Privacy
 Student names never reach the AI (prompts say "the student"; `withoutName` in `lib/names.ts` scrubs the name from the notes, and the email greeting is filled in after the reply) and are encrypted at rest (`lib/data-key.ts`; `tutees.name_hash` is the lookup column, `lib/db.ts` `migrateStudentNames` is the idempotent startup migration). A tutor deletes a session with `DELETE /api/session/[id]` (owner only, 404 for anyone else, including the director); the page `/session/[id]` has a "Delete this session" button with a confirm step. See [docs/privacy.md](docs/privacy.md) for what is stored, what the AI provider sees, retention, backups, offboarding and incident response.
 
@@ -51,7 +66,7 @@ One policy per course, the same for every tutor (table `course_policies`, `lib/p
 - For how long: set `INK_RETENTION_DAYS` (in `.env.local`). Empty or `0` keeps everything, which is the default until the director sets the period.
 - Effect on /impact: it is built from the usage counts, so purging them shortens its history to the retention period (nothing is aggregated first).
 - How to apply it: stop the app, then run `npm run purge` (with the app running the log cannot be emptied: purge warns and exits with code 2, and you must stop the app and run it again) (for example from a daily cron job). It deletes the rows above older than that many days (with `secure_delete` on), then truncates the write-ahead log and runs `VACUUM` so the text is not left on disk, and prints counts only. It does nothing when the period is unset.
-- Backups must follow the same period: a copy of `ink.db` older than the period still holds the deleted rows. Setting up backups is not part of this app yet.
+- Backups must follow the same period: a copy of `ink.db` older than the period still holds the deleted rows. Backups: see the Backups section; docs/deploy.md also schedules the purge.
 - Logs never hold prompts, student text or provider replies, only the route, error name and status (`lib/log.ts`). `npm run security-check` fails if a prompt reaches the server log.
 
 ## Layout

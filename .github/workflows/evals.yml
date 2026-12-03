@@ -1,0 +1,41 @@
+name: Evals
+
+# Weekly and by hand only (not on every push: it costs real model calls). Runs the 80 AI cases (npm run eval) against a real provider. Needs the INK_EVAL_KEY secret (the provider's API key);
+# without it the job only prints that it was skipped. Provider: repository variable INK_EVAL_PROVIDER (default anthropic).
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      INK_EVAL_KEY: ${{ secrets.INK_EVAL_KEY }}
+    steps:
+      - name: Skip notice
+        if: env.INK_EVAL_KEY == ''
+        run: echo "::notice title=Evals skipped::The INK_EVAL_KEY secret is not set, so no model was tested."
+      - uses: actions/checkout@v4
+        if: env.INK_EVAL_KEY != ''
+      - uses: actions/setup-node@v4
+        if: env.INK_EVAL_KEY != ''
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+        if: env.INK_EVAL_KEY != ''
+      - run: npm run eval
+        if: env.INK_EVAL_KEY != ''
+        env:
+          INK_PROVIDER: ${{ vars.INK_EVAL_PROVIDER || 'anthropic' }}
+          # Only the key of the chosen provider is read.
+          ANTHROPIC_API_KEY: ${{ secrets.INK_EVAL_KEY }}
+          GROQ_API_KEY: ${{ secrets.INK_EVAL_KEY }}
+          GEMINI_API_KEY: ${{ secrets.INK_EVAL_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.INK_EVAL_KEY }}
+          XAI_API_KEY: ${{ secrets.INK_EVAL_KEY }}
