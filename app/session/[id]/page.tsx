@@ -104,6 +104,7 @@ export default function SessionDetail({ params }: { params: Promise<{ id: string
     try {
       const r = await post<{ outputs: SessionOutputs | null }>(`/api/session/${id}/retry`, {});
       if (r.outputs) setSession((x) => (x ? { ...x, outputs: r.outputs } : x));
+      else setRetryError("Still unavailable, try again later.");
     } catch (err) {
       setRetryError((err as Error).message);
     } finally {

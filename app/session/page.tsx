@@ -119,6 +119,7 @@ export default function SessionPage() {
     try {
       const r = await post<{ id: number; outputs: SessionOutputs | null }>(`/api/session/${result.id}/retry`, {});
       setResult(r);
+      if (!r.outputs) setRetryError("Still unavailable, try again later.");
     } catch (err) {
       setRetryError((err as Error).message);
     } finally {
@@ -131,7 +132,7 @@ export default function SessionPage() {
   return (
     <div className="space-y-8">
       <PageHeader title="After session">Write up your notes and get a follow-up for the student.</PageHeader>
-      <form ref={formRef} onSubmit={generate} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); formRef.current?.requestSubmit(); } }} className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 sm:p-6">
+      <form ref={formRef} hidden={!!result && !o} onSubmit={generate} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); formRef.current?.requestSubmit(); } }} className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 sm:p-6">
         {restored && (
           <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-md bg-gold-50 px-3 py-2 text-sm text-stone-800">
             {restored === "live" ? "These are the notes from your live session." : "These are your unsent notes from last time."}

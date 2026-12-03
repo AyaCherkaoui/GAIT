@@ -667,7 +667,7 @@ async function main() {
       const rita = sessionCookieValue(signInFromGoogle({ sub: "g-rita", email: "rita@augustana.edu", email_verified: true, name: "Rita" }));
       const rob = sessionCookieValue(signInFromGoogle({ sub: "g-rob", email: "rob@augustana.edu", email_verified: true, name: "Rob" }));
       const privBefore = privBodies.length;
-      const res = await post("/api/session", { studentName: "Pat", course: "ENGL 101", notes: { workedOn: `thesis ${RM}`, struggles: "intro", wentWell: "" } }, rita);
+      const res = await post("/api/session", { studentName: "Pat", course: "ENGL 101", notes: { workedOn: `Pat and I read the thesis ${RM}`, struggles: "intro", wentWell: "" } }, rita);
       const made = (await res.json()) as { id?: number; outputs?: unknown; aiUnavailable?: boolean };
       check("save first: with the AI down the response is 200 with aiUnavailable and the id", res.status === 200 && made.aiUnavailable === true && made.outputs === null && typeof made.id === "number", `${res.status} ${JSON.stringify(made)}`);
       const sid = made.id ?? -1;
@@ -686,6 +686,7 @@ async function main() {
       const okBody = (await ok.json()) as { outputs?: { email?: string } };
       check("retry: once the AI is back the outputs are filled in", ok.status === 200 && okBody.outputs?.email?.startsWith("Hi Pat,") === true, JSON.stringify(okBody));
       check("retry: the outputs are stored", (db.prepare("SELECT outputs FROM sessions WHERE id = ?").get(sid) as { outputs: string | null }).outputs !== null);
+      check("retry: the student's name is not in the retry's AI request", !/\bPat\b/.test(privBodies[privBefore] ?? "Pat"), privBodies[privBefore]?.slice(0, 300));
       check("retry: the AI was asked again exactly once more", privBodies.length === privBefore + 1);
       check("retry: an owner retry on a finished session does not call the AI again", (await post(`/api/session/${sid}/retry`, {}, rita)).status === 200 && privBodies.length === privBefore + 1);
     }

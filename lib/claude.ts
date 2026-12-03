@@ -8,6 +8,8 @@ import { ink } from "./env";
 export class UserFacingError extends Error {}
 /** A UserFacingError that the API returns as HTTP 404. */
 export class NotFoundError extends UserFacingError {}
+/** The per-minute or per-request cap on model calls (lib/limits.ts) said no; not a provider failure. */
+export class RateLimitError extends UserFacingError {}
 
 export type ProviderId = "anthropic" | "groq" | "gemini" | "openrouter" | "grok" | "ollama";
 
@@ -251,7 +253,7 @@ async function askAnthropic(opts: AskOpts): Promise<string> {
 async function run(opts: Internal): Promise<string> {
   // Every model call (not just every request) counts against the per-request and per-minute caps (lib/limits.ts).
   const refused = chargeAiCall();
-  if (refused) throw new UserFacingError(refused);
+  if (refused) throw new RateLimitError(refused);
   const p = resolveProvider();
   const preset = PRESETS[p];
   if (!hasKey(p)) throw new UserFacingError(`Add ${preset.keyEnv} to .env.local, then restart npm run dev.`);

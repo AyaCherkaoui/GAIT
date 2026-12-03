@@ -1,4 +1,5 @@
-import { askJson } from "./claude";
+import Anthropic from "@anthropic-ai/sdk";
+import { askJson, RateLimitError, UserFacingError } from "./claude";
 import { getDb } from "./db";
 import { logError } from "./log";
 import { firstNameOf, withoutName } from "./names";
@@ -101,9 +102,15 @@ AI use the student disclosed or the tutor noticed: ${anon(notes.aiUse?.trim() ||
 export async function tryGenerate(id: number, userId: number, fullName: string, course: string, notes: SessionNotes): Promise<SessionOutputs | null> {
   try {
     const outputs = await generateOutputs({ fullName, course, notes });
-    getDb().prepare("UPDATE sessions SET outputs = ? WHERE id = ? AND user_id = ? AND outputs IS NULL").run(JSON.stringify(outputs), id, userId);
-    return outputs;
+    const db = getDb();
+    const { changes } = db.prepare("UPDATE sessions SET outputs = ? WHERE id = ? AND user_id = ? AND outputs IS NULL").run(JSON.stringify(outputs), id, userId);
+    if (changes) return outputs;
+    // Another retry saved first: return what is stored so every caller sees the same thing.
+    const row = db.prepare("SELECT outputs FROM sessions WHERE id = ? AND user_id = ?").get(id, userId) as { outputs: string | null } | undefined;
+    return row?.outputs ? JSON.parse(row.outputs) : outputs;
   } catch (e) {
+    // Only provider or network failures mean "AI unavailable"; the call cap and real bugs take the normal error path.
+    if (!(e instanceof UserFacingError && !(e instanceof RateLimitError)) && !(e instanceof Anthropic.APIError)) throw e;
     logError("session outputs", e);
     return null;
   }
