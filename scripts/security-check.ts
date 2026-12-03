@@ -630,7 +630,23 @@ async function main() {
       check("names: a director cannot delete another tutor's session (404)", (await call(`/api/session/${sid2}`, { method: "DELETE" }, carolC)).status === 404);
       check("names: signed out, DELETE is 401", (await call(`/api/session/${sid2}`, { method: "DELETE" })).status === 401);
       check("names: the session is still there", (db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE id = ?").get(sid2) as { n: number }).n === 1);
+      const tuteeOf = (db.prepare("SELECT tutee_id FROM sessions WHERE id = ?").get(sid2) as { tutee_id: number }).tutee_id;
       check("names: the owner deletes it (200) and the row is gone", (await call(`/api/session/${sid2}`, { method: "DELETE" }, alice)).status === 200 && (db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE id = ?").get(sid2) as { n: number }).n === 0);
+      check("names: deleting a student's last session removes the student too", (db.prepare("SELECT COUNT(*) AS n FROM tutees WHERE id = ?").get(tuteeOf) as { n: number }).n === 0);
+      // A tutee picked from the list with an empty name field: the name comes from the tutee row and must still stay out of the prompt.
+      {
+        const PRIV2 = `PRIVMARKER-${randomBytes(6).toString("hex")}`;
+        allow.run("marla@augustana.edu", "Marla", "tutor");
+        const marla = sessionCookieValue(signInFromGoogle({ sub: "g-marla", email: "marla@augustana.edu", email_verified: true, name: "Marla" })); // own tutor: alice is at the AI rate limit by now
+        await post("/api/session", { studentName: "Maria", course: "ENGL 101", notes: { workedOn: "intro", struggles: "", wentWell: "" } }, marla);
+        const tid = (db.prepare("SELECT t.id FROM tutees t JOIN users u ON u.id = t.user_id WHERE u.email = 'marla@augustana.edu'").get() as { id: number }).id;
+        const before = privBodies.length;
+        const res3 = await post("/api/session", { tuteeId: tid, studentName: "", course: "ENGL 101", notes: { workedOn: `essay for Maria ${PRIV2}`, struggles: "", wentWell: "" } }, marla);
+        const made3 = (await res3.json()) as { outputs?: { email?: string } };
+        check("names: a picked tutee with an empty name field is saved", res3.status === 200, String(res3.status));
+        check("names: the picked tutee's name is not in the prompt", privBodies.length === before + 1 && !/maria/i.test(privBodies[before] ?? "Maria"), privBodies[before]?.slice(0, 300));
+        check("names: the email greets the picked tutee", made3.outputs?.email?.startsWith("Hi Maria,") === true, made3.outputs?.email);
+      }
       check("names: deleting it again is 404", (await call(`/api/session/${sid2}`, { method: "DELETE" }, alice)).status === 404);
     }
 

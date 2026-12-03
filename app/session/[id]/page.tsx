@@ -185,7 +185,7 @@ export default function SessionDetail({ params }: { params: Promise<{ id: string
       {!readOnly && (
         <section aria-labelledby="s-del" className="space-y-3 border-t border-stone-200 pt-6">
           <h2 id="s-del" className="font-display text-2xl font-semibold text-ink">Delete this session</h2>
-          <p className="max-w-prose text-sm text-stone-600">Removes the notes, follow-up, your reflection and any director note for good. This cannot be undone.</p>
+          <p className="max-w-prose text-sm text-stone-600">Deletes this session for good: the notes, the follow-up, your reflection and any director note. If it is the only session you have logged for this student, the student is removed from your students list too. This cannot be undone.</p>
           {confirmDelete ? (
             <div className="flex flex-wrap items-center gap-3" role="alertdialog" aria-label="Confirm delete">
               <button type="button" onClick={remove} disabled={deleting} className="inline-flex min-h-10 items-center rounded-lg bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-60">

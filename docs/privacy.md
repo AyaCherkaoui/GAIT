@@ -26,7 +26,7 @@ Logs hold the route, error name and status only, never prompts, student text or 
 ## Retention
 - Set `INK_RETENTION_DAYS` in `.env.local` (empty or `0` keeps everything).
 - Stop the app, then run `npm run purge` (for example from a daily job). It deletes sessions, debriefs, usage counts, tasks and student rows older than the period, wipes the freed space (`secure_delete`, log truncate, `VACUUM`) and prints counts only.
-- A tutor can delete one session at any time from its page ("Delete this session"). The row and everything keyed to it go, and the freed space is wiped the same way.
+- A tutor can delete one session at any time from its page ("Delete this session"). It removes the session row (notes, follow-up, reflection, director note and the encrypted student name) and, if it was the only session logged for that student, the student's row too. The freed space is wiped the same way (`secure_delete` and a log truncate). Usage counts are not tied to a session and stay until retention removes them.
 
 ## Backups
 Ink does not make backups yet; a later change adds them. The rule that applies now: any copy of `ink.db` older than the retention period must be deleted, because it still holds rows the purge removed. A backup also needs `INK_DATA_KEY` to read the names, so store the key separately from the backup.

@@ -84,6 +84,12 @@ function migrateStudentNames(db: DatabaseSync) {
       setTutee.run(encryptName(t.first_name), nameHash(t.first_name), t.id);
       changed++;
     }
+    // The old unique index folded case with SQLite lower() (ASCII only), so "Émile" and "émile" could both exist: merge such pairs into the oldest row.
+    db.exec(`
+      UPDATE sessions SET tutee_id = (SELECT MIN(b.id) FROM tutees a JOIN tutees b ON b.user_id = a.user_id AND b.name_hash = a.name_hash WHERE a.id = sessions.tutee_id)
+        WHERE tutee_id IN (SELECT id FROM tutees);
+      DELETE FROM tutees WHERE id NOT IN (SELECT MIN(id) FROM tutees GROUP BY user_id, name_hash);
+    `);
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS tutees_user_hash ON tutees (user_id, name_hash)");
     const add = db.prepare("INSERT OR IGNORE INTO tutees (user_id, first_name, name_hash) VALUES (?, ?, ?)");
     const find = db.prepare("SELECT id FROM tutees WHERE user_id = ? AND name_hash = ?");
@@ -105,8 +111,10 @@ function migrateStudentNames(db: DatabaseSync) {
     throw e;
   }
   if (changed) {
-    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    const busy = () => (db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get() as { busy: number }).busy !== 0;
+    const first = busy();
     db.exec("VACUUM");
+    if (first || busy()) console.warn("[ink] warning: another connection kept the log from being emptied, so old plaintext names may remain in ink.db-wal. Stop the app and start it again.");
   }
 }
 

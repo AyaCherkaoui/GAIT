@@ -108,20 +108,22 @@ export async function POST(req: Request) {
     const policy = appliedPolicy(notes.courseCode, chosen);
     notes.aiPolicy = policy;
     body.studentName = str(body.studentName, 200);
-    // The name never goes to the model: the prompt says "the student" and the email greeting is filled in here, after the reply.
-    const fullName = body.studentName as string;
-    const firstName = firstNameOf(fullName);
-    const anon = (t: string) => withoutName(t, fullName);
+    const typedName = body.studentName as string;
     body.course = str(body.course, 300);
     // The tutee: a picked one must be the tutor's own (404 otherwise); otherwise the first name finds or makes one.
     let tuteeId: number | null = null;
     if (body.tuteeId !== undefined && body.tuteeId !== null && body.tuteeId !== "") {
       const t = getTutee(Number(body.tuteeId), user.id);
       tuteeId = t.id;
-      if (!fullName.trim()) body.studentName = t.first_name;
-    } else if (firstNameOf(fullName)) {
-      tuteeId = findOrCreateTutee(user.id, firstNameOf(fullName));
+      if (!typedName.trim()) body.studentName = t.first_name;
+    } else if (firstNameOf(typedName)) {
+      tuteeId = findOrCreateTutee(user.id, firstNameOf(typedName));
     }
+    // The name never goes to the model: the prompt says "the student" and the email greeting is filled in here, after the reply.
+    // Worked out after the tutee is picked, so a name that came from the picked tutee is scrubbed too.
+    const fullName = body.studentName as string;
+    const firstName = firstNameOf(fullName);
+    const anon = (t: string) => withoutName(t, fullName);
     if (tuteeId) notes.tutee_id = tuteeId;
     if (!notes.workedOn.trim() && !notes.struggles.trim()) {
       throw new UserFacingError("Add at least what you worked on or what the student struggled with.");

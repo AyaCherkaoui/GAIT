@@ -194,6 +194,27 @@ function main() {
     const tuteeId = (name: string) => execFileSync(process.execPath, [...process.execArgv, process.argv[1], "tutee", enc, "1", name], { encoding: "utf8" }).trim();
     check("names: a lookup finds the same tutee (any case), a new name makes a new one",
       tuteeId("zebediah") === String(rows(enc, "SELECT id FROM tutees ORDER BY id")[0].id) && rows(enc, "SELECT count(*) AS n FROM tutees")[0].n === 2 && tuteeId("Newname") !== tuteeId("zebediah"));
+
+    // 6. Non-ASCII duplicates: the old index folded case with SQLite lower() (ASCII only), so "Émile" and "émile" could both exist. The migration merges them instead of failing to start.
+    const uni = path.join(dir, "uni.db");
+    init(uni);
+    d = new DatabaseSync(uni);
+    d.exec(`
+      DROP INDEX IF EXISTS tutees_user_hash; -- the state of a database from before this migration
+      INSERT INTO users (google_sub, email) VALUES ('u', 'u@example.test');
+      INSERT INTO tutees (user_id, first_name) VALUES (1, 'Émile'), (1, 'émile');
+      INSERT INTO sessions (student_name, course, notes, outputs, user_id, tutee_id) VALUES ('Émile', 'X', 'n', '{}', 1, 1), ('émile', 'X', 'n', '{}', 1, 2);
+    `);
+    d.close();
+    let uniOk = true;
+    try {
+      init(uni);
+    } catch {
+      uniOk = false;
+    }
+    check("names: a non-ASCII duplicate does not stop the app from starting", uniOk);
+    check("names: the duplicate tutees became one, and both sessions point at it",
+      rows(uni, "SELECT count(*) AS n FROM tutees")[0].n === 1 && rows(uni, "SELECT count(DISTINCT tutee_id) AS n FROM sessions WHERE tutee_id IN (SELECT id FROM tutees)")[0].n === 1 && rows(uni, "SELECT count(*) AS n FROM sessions WHERE tutee_id IS NULL")[0].n === 0);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

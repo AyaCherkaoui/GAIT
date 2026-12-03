@@ -45,12 +45,19 @@ export function listSessions(userId: number): SessionSummary[] {
   return rows.map((r) => ({ ...r, student_name: decryptName(r.student_name), focus: shortFocus(r.focus), reflection: parseReflection(r.reflection) }));
 }
 
-/** The tutor deletes their own session (notes, outputs, reflection and director note live on the row). false when it is not theirs. secure_delete wipes the freed text; the checkpoint folds the old log frames in. */
+/**
+ * The tutor deletes their own session: the row (notes, outputs, reflection and director note live on it) and, when it was that student's
+ * last session, the student's row too. false when it is not theirs. secure_delete wipes the freed text; the checkpoint folds the old log frames in.
+ */
 export function deleteSession(id: number, userId: number): boolean {
   const db = getDb();
-  const gone = Number(db.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").run(id, userId).changes) > 0;
-  if (gone) db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
-  return gone;
+  const row = db.prepare("SELECT tutee_id FROM sessions WHERE id = ? AND user_id = ?").get(id, userId) as { tutee_id: number | null } | undefined;
+  if (!row) return false;
+  db.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").run(id, userId);
+  if (row.tutee_id) db.prepare("DELETE FROM tutees WHERE id = ? AND user_id = ? AND NOT EXISTS (SELECT 1 FROM sessions WHERE tutee_id = tutees.id)").run(row.tutee_id, userId);
+  const { busy } = db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get() as { busy: number };
+  if (busy) console.warn("[ink] warning: the log could not be emptied after a session delete, so deleted text may remain in ink.db-wal until it is.");
+  return true;
 }
 
 /** The tutor's own words are kept private: the director never gets the private concern, and sees only the student's first name. */
