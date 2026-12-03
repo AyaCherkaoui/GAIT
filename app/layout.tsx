@@ -1,3 +1,4 @@
+import { ink } from "../lib/env";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { getUser } from "@/lib/auth";
@@ -19,7 +20,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`${inter.variable} ${bricolage.variable}`}>
       <body>
         {user ? (
-          <AppShell user={{ name: user.name, email: user.email, picture: user.picture, role: user.role }} testTools={process.env.GAIT_TEST_TOOLS === "1"}>{children}</AppShell>
+          <AppShell user={{ name: user.name, email: user.email, picture: user.picture, role: user.role }} testTools={ink("TEST_TOOLS") === "1"}>{children}</AppShell>
         ) : (
           children
         )}

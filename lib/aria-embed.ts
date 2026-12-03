@@ -1,10 +1,11 @@
 /**
  * Meaning match for ARIA: file embeddings made by a local Ollama model (nothing leaves the computer).
- * Vectors live in gait.db (table aria_vecs), built by `npm run build-aria-map`.
+ * Vectors live in ink.db (table aria_vecs), built by `npm run build-aria-map`.
  */
 import { getDb } from "./db";
+import { ink } from "./env";
 
-export const EMBED_MODEL = process.env.GAIT_EMBED_MODEL || "nomic-embed-text";
+export const EMBED_MODEL = ink("EMBED_MODEL") || "nomic-embed-text";
 const OLLAMA = (process.env.OLLAMA_HOST || "http://localhost:11434").replace(/\/$/, "");
 
 export function ensureVecTables() {

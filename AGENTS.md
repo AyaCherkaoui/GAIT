@@ -15,7 +15,7 @@ This is v0, a rough first draft that runs on one computer. Tutors sign in with G
 1. Node 22.5 or newer (uses the built-in `node:sqlite`).
 2. `npm install`
 3. `cp .env.example .env.local` and fill in:
-   - `GAIT_PROVIDER`: `ollama` (default, free, local: install Ollama and `ollama pull llama3.1:8b`), `groq`, `gemini`, `openrouter` (free tiers, see `.env.example`), `grok` (alias `xai`, needs `XAI_API_KEY`) or `anthropic` (needs `ANTHROPIC_API_KEY`). Switching later only changes `.env.local`. `GAIT_MODEL_SMART` / `GAIT_MODEL_FAST` override the models; `GAIT_API_BASE` overrides a hosted provider's URL. Small models are slow and weaker: on a low-memory Mac use `GAIT_MODEL_SMART=llama3.2:3b`.
+   - `INK_PROVIDER`: `ollama` (default, free, local: install Ollama and `ollama pull llama3.1:8b`), `groq`, `gemini`, `openrouter` (free tiers, see `.env.example`), `grok` (alias `xai`, needs `XAI_API_KEY`) or `anthropic` (needs `ANTHROPIC_API_KEY`). Switching later only changes `.env.local`. `INK_MODEL_SMART` / `INK_MODEL_FAST` override the models; `INK_API_BASE` overrides a hosted provider's URL. Small models are slow and weaker: on a low-memory Mac use `INK_MODEL_SMART=llama3.2:3b`.
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: in Google Cloud Console, enable the Google Drive API, then create an OAuth client of type **Desktop app**.
    - `ARIA_FOLDER_ID`: the last part of the ARIA folder's Drive URL.
    - `AUTH_SECRET`: at least 32 random characters that sign the login cookie (`openssl rand -base64 32`). The app refuses requests without it.
@@ -44,7 +44,7 @@ On first sign-in a person picks Student, Tutor or Director at `/welcome` (`POST 
 - `lib/books.ts`: the curated book list. Article feeds (read in `app/api/feed`, 6 s timeout, cached 1 h): writing.wisc.edu/blog/feed and insidehighered.com/rss.xml.
 - `components/ui.tsx`: shared UI (Card, PageHeader, ErrorBox, and `Working`, the loader every AI wait uses).
 - `lib/claude.ts`: the only place that calls Claude. It always adds `lib/prompts/coaching-rules.md` to the system prompt.
-- `lib/db.ts`: SQLite file `gait.db` (override the path with `GAIT_DB`; tables `users`, `sessions`, `tasks`, `quiz_results`, and the full-text index `aria_docs`). Sessions, tasks and quiz results belong to one user; rows from before sign-in existed have no owner and are hidden from everyone.
+- `lib/db.ts`: SQLite file `ink.db`, or the existing `gait.db` if only that exists (override the path with `INK_DB`; tables `users`, `sessions`, `tasks`, `quiz_results`, and the full-text index `aria_docs`). Sessions, tasks and quiz results belong to one user; rows from before sign-in existed have no owner and are hidden from everyone.
 - `proxy.ts`: first gate (login required except `/login` and `/api/auth/*`) and security headers. `lib/auth.ts` and `lib/session-token.ts`: Google sign-in and the signed session cookie. `lib/api.ts`: `handle(req, fn)` wraps every API route (401 when signed out, size-checked JSON body, rate limit on AI routes, no internal error text).
 - `lib/search.ts`: ARIA search.
 - Live sessions: `lib/session-types.ts` (types and focus areas), `lib/approaches.ts` (static draft approaches, shown with the chip "Draft: director to confirm"), `components/SessionTimer.tsx` (the timer comes from timestamps in localStorage key `ink-live-session`, so it survives reload and is shared across tabs; Finish merges into the `ink-draft-session` draft and opens `/session`). Type, focus, minutes and `tutee_id` are saved in the session notes JSON.
@@ -54,8 +54,8 @@ On first sign-in a person picks Student, Tutor or Director at `/welcome` (`POST 
 
 ## Conventions
 - Anything a student sees must coach and never write their work. Change behaviour in `lib/prompts/coaching-rules.md`, not in scattered prompts.
-- The repo is public: never commit `.env.local`, `gait.db`, `.google-token.json`, or student data.
-- Models are set by `GAIT_MODEL_SMART` and `GAIT_MODEL_FAST`.
+- The repo is public: never commit `.env.local`, `ink.db`, `gait.db`, `.google-token.json`, or student data.
+- Models are set by `INK_MODEL_SMART` and `INK_MODEL_FAST`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

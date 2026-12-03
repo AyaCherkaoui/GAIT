@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import fs from "node:fs";
 import path from "node:path";
 import { chargeAiCall } from "./limits";
+import { ink } from "./env";
 
 /** An error whose message is safe and useful to show in the UI. */
 export class UserFacingError extends Error {}
@@ -67,12 +68,12 @@ const hasKey = (id: ProviderId) => {
   return env ? !!process.env[env] : true;
 };
 
-/** The provider chosen by GAIT_PROVIDER. With none set it is Ollama, running locally. "xai" is another name for "grok". */
+/** The provider chosen by INK_PROVIDER. With none set it is Ollama, running locally. "xai" is another name for "grok". */
 function resolveProvider(): ProviderId {
-  let chosen = (process.env.GAIT_PROVIDER?.trim() || "ollama").toLowerCase();
+  let chosen = (ink("PROVIDER")?.trim() || "ollama").toLowerCase();
   if (chosen === "xai") chosen = "grok";
   if (!(chosen in PRESETS))
-    throw new UserFacingError(`GAIT_PROVIDER "${chosen}" is not known. Use one of: ${Object.keys(PRESETS).join(", ")}, xai.`);
+    throw new UserFacingError(`INK_PROVIDER "${chosen}" is not known. Use one of: ${Object.keys(PRESETS).join(", ")}, xai.`);
   return chosen as ProviderId;
 }
 
@@ -97,7 +98,7 @@ export function hasModel(): boolean {
 }
 
 function modelName(p: ProviderId, tier: "smart" | "fast") {
-  const override = tier === "smart" ? process.env.GAIT_MODEL_SMART : process.env.GAIT_MODEL_FAST;
+  const override = tier === "smart" ? ink("MODEL_SMART") : ink("MODEL_FAST");
   return override || PRESETS[p][tier];
 }
 
@@ -181,7 +182,7 @@ async function askCompat(id: ProviderId, opts: Internal): Promise<string> {
   if (preset.keyEnv) headers.Authorization = `Bearer ${process.env[preset.keyEnv]}`;
 
   const send = (withJson: boolean) =>
-    fetch(`${(process.env.GAIT_API_BASE || preset.baseUrl)!.replace(/\/$/, "")}/chat/completions`, {
+    fetch(`${(ink("API_BASE") || preset.baseUrl)!.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers,
       signal: AbortSignal.timeout(120_000),
@@ -213,10 +214,10 @@ async function askCompat(id: ProviderId, opts: Internal): Promise<string> {
       throw new UserFacingError(`${preset.label} rejected the key (${res.status === 400 ? 401 : res.status}). Check ${keyName} in .env.local.`);
     if (res.status === 429 || res.status === 402)
       throw new UserFacingError(
-        `${preset.label} says you are out of credits or rate limited (${res.status}). Wait a minute and try again, or switch GAIT_PROVIDER.`,
+        `${preset.label} says you are out of credits or rate limited (${res.status}). Wait a minute and try again, or switch INK_PROVIDER.`,
       );
     if (res.status === 404)
-      throw new UserFacingError(`${preset.label} does not know the model "${model}". Set GAIT_MODEL_SMART and GAIT_MODEL_FAST to a model it offers.`);
+      throw new UserFacingError(`${preset.label} does not know the model "${model}". Set INK_MODEL_SMART and INK_MODEL_FAST to a model it offers.`);
     throw new UserFacingError(`${preset.label} returned an error (${res.status})${reason ? `: ${reason}` : ""}.`);
   }
   const json = (await res.json().catch(() => null)) as { choices?: { message?: { content?: string } }[] } | null;

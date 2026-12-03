@@ -2,8 +2,9 @@
  * Opens every page in every role view (new user, student, tutor, director, signed out) at 390px and 1280px
  * and fails on sideways scroll, a non-200 status, console errors, an error overlay or tap targets under 40px.
  * Usage: npm run qa-views. It starts `next dev` on port 3104 with a throwaway database and a stand-in AI server.
- * Screenshots go to .qa-shots/. CHROME_PATH picks a different Chrome; GAIT_DEV_ARGS adds flags to next dev.
+ * Screenshots go to .qa-shots/. CHROME_PATH picks a different Chrome; INK_DEV_ARGS adds flags to next dev.
  */
+import { ink } from "../lib/env";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -14,7 +15,7 @@ import { chromium, type Page } from "playwright-core";
 
 const PORT = Number(process.env.CHECK_PORT) || 3104; // CHECK_PORT lets several checkouts run checks at once
 const BASE = `http://localhost:${PORT}`;
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gait-qa-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ink-qa-"));
 const shots = path.join(process.cwd(), ".qa-shots");
 const SECRET = randomBytes(32).toString("base64url");
 
@@ -90,14 +91,14 @@ async function main() {
   await new Promise<void>((r) => fake.listen(0, "127.0.0.1", r));
   const fakePort = (fake.address() as { port: number }).port;
   Object.assign(process.env, {
-    GAIT_DB: path.join(dir, "test.db"),
+    INK_DB: path.join(dir, "test.db"),
     AUTH_SECRET: SECRET,
     APP_URL: BASE,
     ALLOWED_EMAIL_DOMAIN: "example.test",
     DIRECTOR_EMAIL: "director@example.test",
     GOOGLE_CLIENT_ID: "test-client.apps.googleusercontent.com",
     GOOGLE_CLIENT_SECRET: "test-secret",
-    GAIT_PROVIDER: "ollama",
+    INK_PROVIDER: "ollama",
     OLLAMA_HOST: `http://127.0.0.1:${fakePort}`,
   });
 
@@ -326,8 +327,8 @@ async function main() {
   ];
 
   const log = fs.openSync(path.join(dir, "server.log"), "w");
-  const server = spawn("npx", ["next", "dev", "-p", String(PORT), ...(process.env.GAIT_DEV_ARGS?.split(" ").filter(Boolean) ?? [])], {
-    stdio: ["ignore", log, log], detached: true, env: { ...process.env, GAIT_DIST_DIR: ".next-qa", GAIT_TEST_TOOLS: "0", NEWS_FIXTURE: "1" },
+  const server = spawn("npx", ["next", "dev", "-p", String(PORT), ...(ink("DEV_ARGS")?.split(" ").filter(Boolean) ?? [])], {
+    stdio: ["ignore", log, log], detached: true, env: { ...process.env, INK_DIST_DIR: ".next-qa", INK_TEST_TOOLS: "0", NEWS_FIXTURE: "1" },
   });
   const stop = () => {
     try {
