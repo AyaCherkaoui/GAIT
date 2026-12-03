@@ -95,14 +95,29 @@ export default function PoliciesClient({ canEdit }: { canEdit: boolean }) {
               {list.map((p) => (
                 <li key={p.course_code} className="flex flex-col justify-between gap-3 rounded-lg border border-stone-200 bg-white p-4">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2"><h3 className="font-display text-lg font-semibold text-ink">{p.course_code}</h3><Chip tone={p.policy === "unknown" ? "plain" : "gold"}>{LABEL[p.policy]}</Chip></div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-lg font-semibold text-ink">{p.course_code}</h3>
+                      {p.confirmed || canEdit ? <Chip tone={p.policy === "unknown" ? "plain" : "gold"}>{LABEL[p.policy]}</Chip> : null}
+                      {!p.confirmed && <Chip tone="gold">{canEdit ? "Needs your review" : "Not confirmed by the director"}</Chip>}
+                    </div>
                     {p.professor && <p className="text-sm text-stone-600">{p.professor}</p>}
                     {p.details && <p className="mt-2 break-words text-[15px] text-stone-800">{p.details}</p>}
                     {p.source && <p className="mt-2 text-xs text-stone-600">Source: {p.source} · updated {p.updated_at.slice(0, 10)}</p>}
+                    {!p.confirmed && !canEdit && <p className="mt-2 text-sm text-stone-700">This came from an older copy and has not been checked. Confirm it with the syllabus or the professor.</p>}
+                    {!p.confirmed && canEdit && (
+                      <div className="mt-2 text-sm text-stone-700">
+                        <p>Moved from tutors&apos; older copies and not applied to sessions until you save it.</p>
+                        {p.archived && p.archived.length > 0 && (
+                          <ul className="mt-1 list-disc pl-5">
+                            {p.archived.map((a, i) => <li key={i}>{LABEL[a.policy]}{a.details ? `: ${a.details}` : ""} ({a.updated_at.slice(0, 10)})</li>)}
+                          </ul>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <CopyButton text={`${p.course_code}${p.professor ? ` (${p.professor})` : ""}: AI ${LABEL[p.policy].toLowerCase()}.${p.details ? ` ${p.details}` : ""}${p.source ? ` Source: ${p.source}.` : ""}`} label="Copy" />
-                    {canEdit && <button className={`${btn2Cls} min-h-10`} onClick={() => edit(p)}>Edit</button>}
+                    {p.confirmed ? <CopyButton text={`${p.course_code}${p.professor ? ` (${p.professor})` : ""}: AI ${LABEL[p.policy].toLowerCase()}.${p.details ? ` ${p.details}` : ""}${p.source ? ` Source: ${p.source}.` : ""}`} label="Copy" /> : null}
+                    {canEdit && <button className={`${btn2Cls} min-h-10`} onClick={() => edit(p)}>{p.confirmed ? "Edit" : "Review and save"}</button>}
                   </div>
                 </li>
               ))}

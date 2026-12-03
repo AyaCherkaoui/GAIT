@@ -11,8 +11,8 @@ export class HttpError extends UserFacingError {
   }
 }
 
-export function requireDirector(user: User) {
-  if (user.role !== "director") throw new HttpError(403, "Only the director can do that.");
+export function requireDirector(user: User, message = "Only the director can do that.") {
+  if (user.role !== "director") throw new HttpError(403, message);
 }
 
 // Rate limit for AI routes: counted in the database (lib/limits.ts), so it is shared across processes and restarts.

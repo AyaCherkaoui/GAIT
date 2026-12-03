@@ -1,5 +1,5 @@
 /**
- * Deletes sessions, debriefs and usage events older than INK_RETENTION_DAYS (and students left with no sessions).
+ * Deletes sessions, debriefs, usage events and tasks older than INK_RETENTION_DAYS (and students left with no sessions).
  * Usage: npm run purge. With INK_RETENTION_DAYS unset or 0 nothing is deleted. Prints counts only.
  */
 try {
@@ -9,14 +9,15 @@ try {
 }
 
 async function main() {
-  const { retentionDays, purgeOlderThan } = await import("../lib/retention");
+  const { retentionDays, purgeOlderThan, compact } = await import("../lib/retention");
   const days = retentionDays();
   if (!days) {
     console.log("INK_RETENTION_DAYS is not set (or 0): keeping everything, nothing deleted.");
     return;
   }
   const c = purgeOlderThan(days);
-  console.log(`Deleted rows older than ${days} days: ${c.sessions} sessions, ${c.debriefs} debriefs, ${c.usage_events} usage events, ${c.tutees} students.`);
+  compact();
+  console.log(`Deleted rows older than ${days} days: ${c.sessions} sessions, ${c.debriefs} debriefs, ${c.usage_events} usage events, ${c.tasks} tasks, ${c.tutees} students.`);
 }
 
 main().catch((e) => {

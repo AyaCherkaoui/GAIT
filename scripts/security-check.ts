@@ -611,7 +611,7 @@ async function main() {
       check("log leak: the server log never contains the prompt text", !serverLog.includes(MARKER), serverLog.split("\n").filter((l) => l.includes(MARKER)).slice(0, 2).join(" | ").slice(0, 300));
       check("log leak: a failed request is still logged (name and status only)", /\[ink\] error POST \/api\/session \w+ status=400/.test(serverLog));
 
-      // The other providers log on their own error paths (lib/claude.ts): capture console.error in this process. The stand-in echoes the end of the request, where the user's text sits.
+      // Ollama logs on its own error path (lib/claude.ts; the hosted providers only throw, and handle() logs them through logError, covered above): capture console.error in this process. The stand-in echoes the end of the request, where the user's text sits.
       const echoAi = http.createServer((q, s2) => {
         let raw = "";
         q.on("data", (c) => (raw += c));
@@ -632,19 +632,15 @@ async function main() {
         process.env.INK_PROVIDER = "ollama";
         process.env.OLLAMA_HOST = base;
         await askModel({ system: "s", messages: [{ role: "user", content: MARKER }] }).catch(() => {});
-        process.env.INK_PROVIDER = "groq";
-        process.env.GROQ_API_KEY = "fake";
-        process.env.INK_API_BASE = `${base}/v1`;
-        await askModel({ system: "s", messages: [{ role: "user", content: MARKER }] }).catch(() => {});
       } finally {
         console.error = realError;
-        for (const k of ["INK_PROVIDER", "OLLAMA_HOST", "GROQ_API_KEY", "INK_API_BASE"]) {
+        for (const k of ["INK_PROVIDER", "OLLAMA_HOST"]) {
           if (keep[k] === undefined) delete process.env[k];
           else process.env[k] = keep[k];
         }
         echoAi.close();
       }
-      check("log leak: ollama and hosted-provider errors log no response text", !logged.join("\n").includes(MARKER), logged.join(" | ").slice(0, 300));
+      check("log leak: an ollama error is logged as name and status only, no response text", logged.length > 0 && /error ollama status=400/.test(logged.join("\n")) && !logged.join("\n").includes(MARKER), logged.join(" | ").slice(0, 300));
     }
   } finally {
     stop();

@@ -9,22 +9,24 @@ export function retentionDays(): number {
   return Number(raw);
 }
 
-export type PurgeCounts = { sessions: number; debriefs: number; usage_events: number; tutees: number };
+export type PurgeCounts = { sessions: number; debriefs: number; usage_events: number; tasks: number; tutees: number };
 
-/** Deletes rows older than `days` days in one transaction and returns counts only. Students (tutees) left with no session go too. */
+/** Deletes rows older than `days` days (strictly older; a row with no date counts as old) in one transaction and returns counts only. Students (tutees) left with no session go too. */
 export function purgeOlderThan(days: number): PurgeCounts {
   if (!Number.isInteger(days) || days < 1) throw new Error("Give a whole number of days, 1 or more.");
   const db = getDb();
   const cutoff = `-${days} days`;
   const del = (sql: string) => Number(db.prepare(sql).run(cutoff).changes);
+  db.exec("PRAGMA secure_delete = ON"); // overwrite deleted text instead of leaving it in free pages
   db.exec("BEGIN IMMEDIATE");
   try {
     const counts = {
-      sessions: del("DELETE FROM sessions WHERE created_at < datetime('now', ?)"),
-      debriefs: del("DELETE FROM debriefs WHERE created_at < datetime('now', ?)"),
-      usage_events: del("DELETE FROM usage_events WHERE at < datetime('now', ?)"),
+      sessions: del("DELETE FROM sessions WHERE created_at IS NULL OR created_at < datetime('now', ?)"),
+      debriefs: del("DELETE FROM debriefs WHERE created_at IS NULL OR created_at < datetime('now', ?)"),
+      usage_events: del("DELETE FROM usage_events WHERE at IS NULL OR at < datetime('now', ?)"),
+      tasks: del("DELETE FROM tasks WHERE created_at IS NULL OR created_at < datetime('now', ?)"),
       // A student row is only a first name for one tutor's timeline: once none of their sessions are left (and the row itself is old), it goes too.
-      tutees: del("DELETE FROM tutees WHERE created_at < datetime('now', ?) AND id NOT IN (SELECT tutee_id FROM sessions WHERE tutee_id IS NOT NULL)"),
+      tutees: del("DELETE FROM tutees WHERE (created_at IS NULL OR created_at < datetime('now', ?)) AND id NOT IN (SELECT tutee_id FROM sessions WHERE tutee_id IS NOT NULL)"),
     };
     db.exec("COMMIT");
     return counts;
@@ -32,4 +34,12 @@ export function purgeOlderThan(days: number): PurgeCounts {
     db.exec("ROLLBACK");
     throw e;
   }
+}
+
+/** After a purge: fold the write-ahead log into the main file and rebuild it, so the deleted text is not left in free pages or the WAL. */
+export function compact() {
+  const db = getDb();
+  db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  db.exec("VACUUM");
+  db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
 }
