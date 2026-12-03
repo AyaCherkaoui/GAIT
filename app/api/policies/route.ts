@@ -10,8 +10,9 @@ export async function GET(req: Request) {
   return handle(req, async (user) => {
     const url = new URL(req.url);
     const code = url.searchParams.get("code");
-    // Only the director sees the older per-tutor values behind an unconfirmed row.
-    const extra = (p: CoursePolicy) => (user.role === "director" ? withArchived(p) : p);
+    // Only the director sees an unconfirmed row's values (and the older per-tutor values behind it); for everyone else they are blanked here, not just hidden in the page.
+    const extra = (p: CoursePolicy): CoursePolicy =>
+      user.role === "director" ? withArchived(p) : p.confirmed ? p : { ...p, professor: "", policy: "unknown", details: "", source: "" };
     if (code !== null) {
       const p = getPolicy(code.slice(0, 40));
       return { policy: p && extra(p) };

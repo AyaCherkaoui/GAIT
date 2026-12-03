@@ -16,8 +16,12 @@ async function main() {
     return;
   }
   const c = purgeOlderThan(days);
-  compact();
+  const clean = compact();
   console.log(`Deleted rows older than ${days} days: ${c.sessions} sessions, ${c.debriefs} debriefs, ${c.usage_events} usage events, ${c.tasks} tasks, ${c.tutees} students.`);
+  if (!clean) {
+    console.error("Warning: the database is in use, so deleted text may remain in its log file. Stop the app and run npm run purge again.");
+    process.exit(2);
+  }
 }
 
 main().catch((e) => {

@@ -129,8 +129,16 @@ function migrate(db: DatabaseSync): DatabaseSync {
   }
   // Role chooser: people who existed before it count as onboarded. requested_role is only a request; access comes from allowed_users.
   if (!hasColumn("users", "onboarded")) {
-    db.exec("ALTER TABLE users ADD COLUMN onboarded INTEGER NOT NULL DEFAULT 0");
-    db.exec("UPDATE users SET onboarded = 1");
+    // One transaction: a crash between the two statements must not leave the column added with everyone not onboarded.
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.exec("ALTER TABLE users ADD COLUMN onboarded INTEGER NOT NULL DEFAULT 0");
+      db.exec("UPDATE users SET onboarded = 1");
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
   }
   if (!hasColumn("users", "requested_role")) db.exec("ALTER TABLE users ADD COLUMN requested_role TEXT CHECK (requested_role IN ('tutor', 'director'))");
   db.exec(`

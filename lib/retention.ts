@@ -36,10 +36,14 @@ export function purgeOlderThan(days: number): PurgeCounts {
   }
 }
 
-/** After a purge: fold the write-ahead log into the main file and rebuild it, so the deleted text is not left in free pages or the WAL. */
-export function compact() {
+/**
+ * After a purge: fold the write-ahead log into the main file and rebuild it, so the deleted text is not left in free pages or the WAL.
+ * Returns false when another connection (the running app) kept the checkpoint from finishing, so deleted text may remain.
+ */
+export function compact(): boolean {
   const db = getDb();
-  db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  const done = (r: unknown) => (r as { busy: number }).busy === 0;
+  const first = done(db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get());
   db.exec("VACUUM");
-  db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  return first && done(db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get());
 }

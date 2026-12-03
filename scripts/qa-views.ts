@@ -126,6 +126,9 @@ async function main() {
   ins.run("Alex", "HIST 210", JSON.stringify(notes), JSON.stringify(outputs), tutor.id);
   const tid = Number(db.prepare("INSERT INTO tutees (user_id, first_name) VALUES (?, ?)").run(tutor.id, "Sam").lastInsertRowid);
   db.prepare("UPDATE sessions SET tutee_id = ?, notes = ? WHERE id = ?").run(tid, JSON.stringify({ ...notes, type: "tutoring", focus: ["thesis"], minutes: 40, tutee_id: tid }), sid);
+  // A policy moved over from older per-tutor copies and not yet confirmed by the director.
+  db.prepare("INSERT INTO course_policies (course_code, professor, policy, details, source, updated_by, confirmed) VALUES ('HIST 210', 'Dr. Moved', 'banned', 'Moved copy, unchecked', 'old copy', ?, 0)").run(tutor.id);
+  db.prepare("INSERT INTO course_policies_archive (user_id, course_code, policy, details, updated_at) VALUES (?, 'HIST 210', 'allowed', 'Other tutor said fine', '2026-01-02 00:00:00')").run(tutor.id);
   db.prepare("INSERT INTO courses (id, syllabus_text, units) VALUES (1, ?, ?)").run("Sample syllabus text.", JSON.stringify([
     { title: "Reading the prompt", goal: "Say what the assignment asks in your own words.", minutes: 15 },
     { title: "Finding a claim", goal: "Write one sentence you could argue.", minutes: 20 },
@@ -202,6 +205,12 @@ async function main() {
     await page.getByText("Draft: director to confirm").first().waitFor();
     await page.getByLabel("Filter by course code").fill("zzz");
     await page.getByText("No policy matches").waitFor();
+    await page.getByLabel("Filter by course code").fill("HIST");
+    await page.getByText("Needs your review").waitFor();
+    check("policies: the director sees the unconfirmed row's values and the other tutor's older value",
+      (await page.getByText("Moved copy, unchecked").count()) === 1 && (await page.getByText("Other tutor said fine").count()) === 1);
+    await page.getByRole("button", { name: "Review and save" }).waitFor();
+    await snap("needs-review");
     await page.getByLabel("Filter by course code").fill("ENGL");
     await page.getByRole("button", { name: "Copy", exact: true }).first().waitFor();
     await snap("saved");
@@ -209,6 +218,8 @@ async function main() {
   const policiesReadOnly: Step = async (page, snap) => {
     await page.getByText("Only the director adds or changes course policies").waitFor();
     check("policies: a tutor has no Save policy button", (await page.getByRole("button", { name: "Save policy" }).count()) === 0);
+    await page.getByText("Not confirmed by the director").first().waitFor();
+    check("policies: a tutor sees no values of an unconfirmed row", (await page.getByText("Moved copy, unchecked").count()) === 0 && (await page.getByText("Dr. Moved").count()) === 0 && (await page.getByText("Needs your review").count()) === 0);
     await snap("read-only");
   };
   const aiTalk: Step = async (page, snap) => {

@@ -324,6 +324,13 @@ async function main() {
     check("a tutor cannot save a policy (403 with a clear message)", r.status === 403 && ((await r.json()) as { error?: string }).error?.includes("Only the director") === true);
     check("the director saves a policy", (await post("/api/policies", { courseCode: "engl  101", policy: "limited" }, carolC)).status === 200);
     check("a director edit replaces the one policy for the course", (await post("/api/policies", { courseCode: "ENGL 101", policy: "banned", details: "No AI" }, carolC)).status === 200);
+    // An unconfirmed row (moved from an older per-tutor copy): a tutor's GET returns none of its values, the director's does.
+    getDb().prepare("INSERT INTO course_policies (course_code, professor, policy, details, source, confirmed) VALUES ('HIST 210', 'Dr. SecretProf', 'banned', 'SECRET-DETAILS', 'SECRET-SOURCE', 0)").run();
+    for (const url of ["/api/policies?code=HIST%20210", "/api/policies?q=HIST"]) {
+      const txt = await (await call(url, {}, alice)).text();
+      check(`an unconfirmed policy shows a tutor none of its values (${url})`, txt.includes("HIST 210") && !/SecretProf|SECRET-|banned/.test(txt), txt.slice(0, 200));
+    }
+    check("the director does see the unconfirmed policy's values", (await (await call("/api/policies?code=HIST%20210", {}, carolC)).text()).includes("SECRET-DETAILS"));
     for (const [who, c] of [["alice", alice], ["bob", bobC]] as const) {
       const one = (await (await call("/api/policies?code=ENGL%20101", {}, c)).json()) as { policy?: { policy?: string; details?: string } | null };
       const all = (await (await call("/api/policies?q=", {}, c)).json()) as { policies?: { course_code: string }[] };
