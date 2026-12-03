@@ -7,12 +7,22 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { decryptName } from "../lib/data-key";
+
+process.env.INK_DATA_KEY = Buffer.alloc(32, 9).toString("base64");
 
 // Child mode: open the app's database the way the app does (runs every migration), then exit.
 if (process.argv[2] === "init") {
   process.env.INK_DB = process.argv[3];
   import("../lib/db").then(({ getDb }) => {
     getDb();
+    process.exit(0);
+  });
+} else if (process.argv[2] === "tutee") {
+  // Child mode: print the tutee id the app finds or creates for this user and first name.
+  process.env.INK_DB = process.argv[3];
+  import("../lib/tutees").then(({ findOrCreateTutee }) => {
+    console.log(findOrCreateTutee(Number(process.argv[4]), process.argv[5]));
     process.exit(0);
   });
 } else if (process.argv[2] === "applied") {
@@ -157,8 +167,54 @@ function main() {
     check("purge: old and undated tasks go, a new one stays", JSON.stringify(rows(fresh, "SELECT title FROM tasks").map((r) => r.title)) === '["new"]');
     const onDisk = [fresh, `${fresh}-wal`].filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f).toString("latin1")).join("");
     check("purge: deleted text is gone from the database file and its log", !onDisk.includes("PURGEMARKER"));
-    check("purge: a student with no sessions left goes, one with a session stays", JSON.stringify(rows(fresh, "SELECT first_name FROM tutees ORDER BY id").map((r) => r.first_name)) === '["Kept","New"]');
+    check("purge: a student with no sessions left goes, one with a session stays", JSON.stringify(rows(fresh, "SELECT first_name FROM tutees ORDER BY id").map((r) => decryptName(r.first_name as string))) === '["Kept","New"]');
     check("purge: prints counts only", /3 sessions, 1 debriefs, 1 usage events, 2 tasks, 1 students/.test(out) && !out.includes("Old"), out);
+
+    // 5. Student names at rest: old plaintext rows become ciphertext, a second run changes nothing, lookups still work.
+    const enc = path.join(dir, "enc.db");
+    init(enc);
+    d = new DatabaseSync(enc);
+    d.exec(`
+      INSERT INTO users (google_sub, email) VALUES ('e', 'e@example.test');
+      INSERT INTO tutees (user_id, first_name) VALUES (1, 'Zebediah');
+      INSERT INTO sessions (student_name, course, notes, outputs, user_id, tutee_id) VALUES ('Zebediah', 'X', 'n', '{}', 1, 1), ('Quillfeather Jr', 'X', 'n', '{}', 1, NULL);
+    `);
+    d.close();
+    init(enc);
+    const onDisk2 = [enc, `${enc}-wal`].filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f).toString("latin1")).join("");
+    check("names: plaintext is gone from the database file and its log", !onDisk2.includes("Zebediah") && !onDisk2.includes("Quillfeather"));
+    check("names: stored names are ciphertext and decrypt to the original",
+      rows(enc, "SELECT student_name FROM sessions ORDER BY id").every((r) => String(r.student_name).startsWith("enc1:")) &&
+      decryptName(rows(enc, "SELECT first_name FROM tutees")[0].first_name as string) === "Zebediah");
+    check("names: the unlinked session got a tutee", rows(enc, "SELECT count(*) AS n FROM sessions WHERE tutee_id IS NULL")[0].n === 0);
+    const dump = () => JSON.stringify([rows(enc, "SELECT * FROM tutees ORDER BY id"), rows(enc, "SELECT * FROM sessions ORDER BY id")]);
+    const first = dump();
+    init(enc);
+    check("names: running the migration twice changes nothing", first === dump());
+    const tuteeId = (name: string) => execFileSync(process.execPath, [...process.execArgv, process.argv[1], "tutee", enc, "1", name], { encoding: "utf8" }).trim();
+    check("names: a lookup finds the same tutee (any case), a new name makes a new one",
+      tuteeId("zebediah") === String(rows(enc, "SELECT id FROM tutees ORDER BY id")[0].id) && rows(enc, "SELECT count(*) AS n FROM tutees")[0].n === 2 && tuteeId("Newname") !== tuteeId("zebediah"));
+
+    // 6. Non-ASCII duplicates: the old index folded case with SQLite lower() (ASCII only), so "Émile" and "émile" could both exist. The migration merges them instead of failing to start.
+    const uni = path.join(dir, "uni.db");
+    init(uni);
+    d = new DatabaseSync(uni);
+    d.exec(`
+      DROP INDEX IF EXISTS tutees_user_hash; -- the state of a database from before this migration
+      INSERT INTO users (google_sub, email) VALUES ('u', 'u@example.test');
+      INSERT INTO tutees (user_id, first_name) VALUES (1, 'Émile'), (1, 'émile');
+      INSERT INTO sessions (student_name, course, notes, outputs, user_id, tutee_id) VALUES ('Émile', 'X', 'n', '{}', 1, 1), ('émile', 'X', 'n', '{}', 1, 2);
+    `);
+    d.close();
+    let uniOk = true;
+    try {
+      init(uni);
+    } catch {
+      uniOk = false;
+    }
+    check("names: a non-ASCII duplicate does not stop the app from starting", uniOk);
+    check("names: the duplicate tutees became one, and both sessions point at it",
+      rows(uni, "SELECT count(*) AS n FROM tutees")[0].n === 1 && rows(uni, "SELECT count(DISTINCT tutee_id) AS n FROM sessions WHERE tutee_id IN (SELECT id FROM tutees)")[0].n === 1 && rows(uni, "SELECT count(*) AS n FROM sessions WHERE tutee_id IS NULL")[0].n === 0);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

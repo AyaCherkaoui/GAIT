@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { decryptName, encryptName, nameHash } from "./data-key";
 import { NotFoundError, UserFacingError } from "./claude";
 import { firstNameOf } from "./names";
 import { parseReflection } from "./sessions";
@@ -6,8 +7,9 @@ import type { TimelineEntry, Tutee } from "./types";
 
 export function findOrCreateTutee(userId: number, firstName: string): number {
   const db = getDb();
-  db.prepare("INSERT OR IGNORE INTO tutees (user_id, first_name) VALUES (?, ?)").run(userId, firstName);
-  return (db.prepare("SELECT id FROM tutees WHERE user_id = ? AND lower(first_name) = lower(?)").get(userId, firstName) as { id: number }).id;
+  const hash = nameHash(firstName);
+  db.prepare("INSERT OR IGNORE INTO tutees (user_id, first_name, name_hash) VALUES (?, ?, ?)").run(userId, encryptName(firstName), hash);
+  return (db.prepare("SELECT id FROM tutees WHERE user_id = ? AND name_hash = ?").get(userId, hash) as { id: number }).id;
 }
 
 /** The tutor's own tutee. Anyone else's (including for the director) is a 404. */
@@ -16,17 +18,19 @@ export function getTutee(id: number, userId: number): { id: number; first_name: 
     ? (getDb().prepare("SELECT id, first_name FROM tutees WHERE id = ? AND user_id = ?").get(id, userId) as { id: number; first_name: string } | undefined)
     : undefined;
   if (!row) throw new NotFoundError("Tutee not found.");
-  return row;
+  return { id: row.id, first_name: decryptName(row.first_name) };
 }
 
 export function listTutees(userId: number): Tutee[] {
-  return getDb()
+  const rows = getDb()
     .prepare(
       `SELECT t.id, t.first_name, COUNT(s.id) AS sessions, MAX(s.created_at) AS last_at
        FROM tutees t LEFT JOIN sessions s ON s.tutee_id = t.id AND s.user_id = t.user_id
-       WHERE t.user_id = ? GROUP BY t.id ORDER BY lower(t.first_name)`,
+       WHERE t.user_id = ? GROUP BY t.id`,
     )
     .all(userId) as Tutee[];
+  // Names are encrypted, so the order is made here, not in SQL.
+  return rows.map((r) => ({ ...r, first_name: decryptName(r.first_name) })).sort((a, b) => a.first_name.toLowerCase().localeCompare(b.first_name.toLowerCase()));
 }
 
 export function renameTutee(id: number, userId: number, firstName: string) {
@@ -34,11 +38,11 @@ export function renameTutee(id: number, userId: number, firstName: string) {
   const name = firstNameOf(firstName);
   if (!name) throw new UserFacingError("Add a first name.");
   try {
-    getDb().prepare("UPDATE tutees SET first_name = ? WHERE id = ? AND user_id = ?").run(name, id, userId);
+    getDb().prepare("UPDATE tutees SET first_name = ?, name_hash = ? WHERE id = ? AND user_id = ?").run(encryptName(name), nameHash(name), id, userId);
   } catch {
     throw new UserFacingError("You already have a tutee with that name.");
   }
-  getDb().prepare("UPDATE sessions SET student_name = ? WHERE tutee_id = ? AND user_id = ?").run(name, id, userId);
+  getDb().prepare("UPDATE sessions SET student_name = ? WHERE tutee_id = ? AND user_id = ?").run(encryptName(name), id, userId);
 }
 
 export function timeline(id: number, userId: number): TimelineEntry[] {

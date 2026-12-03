@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import DirectorNote from "@/components/DirectorNote";
 import SessionOutputsView from "@/components/SessionOutputs";
@@ -31,11 +32,30 @@ export default function SessionDetail({ params }: { params: Promise<{ id: string
   const [error, setError] = useState<string | null>(null);
   const [others, setOthers] = useState<{ prev: SessionSummary | null; next: SessionSummary | null }>({ prev: null, next: null });
   const dirty = useRef(false);
+  const router = useRouter();
+  const [readOnly, setReadOnly] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  async function remove() {
+    setDeleting(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/session/${id}`, { method: "DELETE" });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "Could not delete.");
+      router.push("/history");
+    } catch (err) {
+      setError((err as Error).message);
+      setDeleting(false);
+    }
+  }
 
   useEffect(() => {
-    get<{ session: SessionRecord }>(`/api/session/${id}`)
-      .then(({ session }) => {
+    get<{ session: SessionRecord; readOnly?: boolean }>(`/api/session/${id}`)
+      .then(({ session, readOnly }) => {
         setSession(session);
+        setReadOnly(!!readOnly);
         if (session.reflection) {
           const { updatedAt, ...r } = session.reflection;
           setForm(r);
@@ -161,6 +181,23 @@ export default function SessionDetail({ params }: { params: Promise<{ id: string
         {others.prev ? <Link href={`/session/${others.prev.id}`} className={navCls}>← Previous: {others.prev.student_name || "Student"}, {fmtDate(others.prev.created_at)}</Link> : <span />}
         {others.next ? <Link href={`/session/${others.next.id}`} className={navCls}>Next: {others.next.student_name || "Student"}, {fmtDate(others.next.created_at)} →</Link> : <span />}
       </nav>
+
+      {!readOnly && (
+        <section aria-labelledby="s-del" className="space-y-3 border-t border-stone-200 pt-6">
+          <h2 id="s-del" className="font-display text-2xl font-semibold text-ink">Delete this session</h2>
+          <p className="max-w-prose text-sm text-stone-600">Deletes this session for good: the notes, the follow-up, your reflection and any director note. If it is the only session you have logged for this student, the student is removed from your students list too. This cannot be undone.</p>
+          {confirmDelete ? (
+            <div className="flex flex-wrap items-center gap-3" role="alertdialog" aria-label="Confirm delete">
+              <button type="button" onClick={remove} disabled={deleting} className="inline-flex min-h-10 items-center rounded-lg bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-60">
+                {deleting ? "Deleting…" : "Yes, delete it"}
+              </button>
+              <button type="button" onClick={() => setConfirmDelete(false)} disabled={deleting} className={`${btn2Cls} min-h-10`}>Keep it</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmDelete(true)} className={`${btn2Cls} min-h-10`}>Delete this session</button>
+          )}
+        </section>
+      )}
     </div>
   );
 }
