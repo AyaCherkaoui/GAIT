@@ -225,6 +225,10 @@ async function main() {
     check("an email not on the list signs in as a tutee", daveUser?.role === "tutee", refused);
     const daveC = daveUser ? sessionCookieValue(daveUser) : "";
     check("a tutee gets 403 from GET /api/session", (await call("/api/session", {}, daveC)).status === 403);
+    // The container health check is the only open route besides sign-in: it answers without a session and shows nothing but ok.
+    r = await call("/api/health");
+    check("signed out: GET /api/health is 200 with only ok", r.status === 200 && (await r.text()) === '{"ok":true}', String(r.status));
+    check("signed out: /api/healthz (another path) is still gated", (await call("/api/healthz")).status === 401);
     // Provider chip and the extra session fields
     check("signed out: GET /api/provider is 401", (await call("/api/provider")).status === 401);
     check("a tutee gets 403 from GET /api/provider", (await call("/api/provider", {}, daveC)).status === 403);

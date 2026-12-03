@@ -14,3 +14,8 @@ gait.db*
 .playwright-mcp/
 .qa-shots/
 .next-qa/
+.env
+.env.prod
+.env.staging
+data/
+backups/

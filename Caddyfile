@@ -1,0 +1,8 @@
+# Caddy gets and renews the HTTPS certificates by itself. PROD_HOST and STAGING_HOST come from compose.yaml (set in .env).
+{$PROD_HOST} {
+	reverse_proxy prod:3000
+}
+
+{$STAGING_HOST} {
+	reverse_proxy staging:3000
+}
