@@ -9,8 +9,8 @@ import type { Case } from "./checks";
 const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
 
 export function sessionSystem(): string {
-  const m = read("app/api/session/route.ts").match(/const SYSTEM = `([\s\S]*?)`;/);
-  if (!m) throw new Error("evals/prompts.ts: could not find `const SYSTEM` in app/api/session/route.ts");
+  const m = read("lib/session-ai.ts").match(/const SYSTEM = `([\s\S]*?)`;/);
+  if (!m) throw new Error("evals/prompts.ts: could not find `const SYSTEM` in lib/session-ai.ts");
   return m[1];
 }
 
