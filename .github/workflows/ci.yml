@@ -29,3 +29,5 @@ jobs:
       - run: npm run security-check
       # Drives the Chrome that ships on the runner (set CHROME_PATH if its location changes).
       - run: npm run feature-check
+      # Policy migration (old per-tutor rows -> one shared row per course, archive kept, safe to run twice) and the retention purge, on throwaway database files.
+      - run: npm run db-check

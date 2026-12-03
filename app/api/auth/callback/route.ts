@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 import { finishGoogleSignIn, sessionCookieValue, SignInRefused } from "@/lib/auth";
 import {
   appUrl, OAUTH_COOKIE, readCookie, safeNext, secureCookies, SESSION_COOKIE, SESSION_SECONDS, verifyToken,
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
     return res;
   } catch (e) {
     if (e instanceof SignInRefused) return fail(e.message === "domain" || e.message === "not_allowed" ? e.message : "denied");
-    console.error(e);
+    logError("GET /api/auth/callback", e);
     return fail("failed");
   }
 }

@@ -68,9 +68,10 @@ export default function SessionPage() {
     const code = f.courseCode.trim();
     if (!code) return setOnFile(null);
     try {
-      const { policy } = await get<{ policy: { course_code: string; policy: AiPolicy } | null }>(`/api/policies?code=${encodeURIComponent(code)}`);
-      if (policy) setAiPolicy(policy.policy);
-      setOnFile(policy ? `${policy.course_code}: ${policy.policy}` : null);
+      const { policy } = await get<{ policy: { course_code: string; policy: AiPolicy; confirmed: number } | null }>(`/api/policies?code=${encodeURIComponent(code)}`);
+      // A policy the director has not confirmed is shown but never filled in.
+      if (policy?.confirmed) setAiPolicy(policy.policy);
+      setOnFile(policy ? (policy.confirmed ? `${policy.course_code}: ${policy.policy}` : `${policy.course_code}: not confirmed by the director yet`) : null);
     } catch {
       setOnFile(null);
     }

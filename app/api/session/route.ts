@@ -2,7 +2,7 @@ import { handle, readJson, str } from "@/lib/api";
 import { askJson, UserFacingError } from "@/lib/claude";
 import { getDb } from "@/lib/db";
 import { listSessions } from "@/lib/sessions";
-import { getPolicy } from "@/lib/policies";
+import { appliedPolicy } from "@/lib/policies";
 import { isFocus, isSessionType } from "@/lib/session-types";
 import { firstNameOf } from "@/lib/names";
 import { findOrCreateTutee, getTutee } from "@/lib/tutees";
@@ -103,8 +103,8 @@ export async function POST(req: Request) {
     if (privateConcern) notes.privateConcern = privateConcern;
     // The tutor's choice wins; "unknown" means no choice was made, so the policy saved for the course code (if any) is used.
     const chosen: AiPolicy = AI_POLICIES.includes(raw.aiPolicy as AiPolicy) ? (raw.aiPolicy as AiPolicy) : "unknown";
-    const saved = notes.courseCode ? getPolicy(notes.courseCode, user.id) : null;
-    const policy: AiPolicy = chosen !== "unknown" ? chosen : (saved?.policy ?? "unknown");
+    // A policy the director has not confirmed (moved over from an older per-tutor copy) counts as unknown.
+    const policy = appliedPolicy(notes.courseCode, chosen);
     notes.aiPolicy = policy;
     body.studentName = str(body.studentName, 200);
     // Only the first name goes to the model; "Last, First" and "First Last" both work.
